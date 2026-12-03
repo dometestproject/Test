@@ -13,17 +13,6 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  width: 100%;
-  max-width: 100%;
-  min-height: 100vh;
-  overflow-x: hidden;
-  touch-action: pan-y;
-  -ms-touch-action: pan-y;
-  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -31,6 +20,9 @@ body {
   background: var(--bg);
   color: var(--text);
   padding-bottom: 48px;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
 }
 
 /* Cover Banner */
@@ -646,14 +638,4 @@ footer {
   color: #9ca3af;
   font-size: 0.75rem;
   cursor: pointer;
-}
-
-@keyframes storeAdFloatAnim {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
-}
-
-@keyframes storeAdMarqueeAnim {
-  0% { transform: translateX(65%); }
-  100% { transform: translateX(-65%); }
 }
