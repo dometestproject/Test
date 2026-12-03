@@ -1,60 +1,134 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Owner Panel</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Owner Page</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="owner-styles.css" />
+  <style>
+    html, body {
+      touch-action: pan-x pan-y !important;
+      -ms-touch-action: pan-x pan-y !important;
+    }
+  </style>
 </head>
-<body>
-  <main class="app-container">
-    <h1>Owner Settings</h1>
-    <div class="owner-actions">
-      <a class="btn" href="index.html">Back to Store</a>
-      <button class="btn btn-primary" type="button" onclick="startOwnerEdit()">Start Edit</button>
-      <button class="btn btn-primary" type="button" onclick="commitOwnerEdit()">Save Changes</button>
-      <button class="btn btn-danger" type="button" onclick="cancelOwnerEdit()">Cancel Edit</button>
+<body data-page="owner">
+
+  <div class="top-bar">
+    <a class="back-link" href="index.html">← Store</a>
+    <button type="button" class="btn-secondary btn-compact" onclick="lockOwnerPage()">Lock</button>
+  </div>
+
+  <!-- Owner PIN Lock Modal -->
+  <div class="modal-backdrop active" id="pinModal">
+    <div class="modal-card modal-narrow">
+      <h3>Owner Access</h3>
+      <div class="field">
+        <label>Enter Security PIN</label>
+        <input type="password" id="ownerPinInput" placeholder="PIN (1234)" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="goToStoreFromPin()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="verifyPin()">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Owner Page -->
+  <main class="owner-panel" id="ownerPanel">
+
+    <!-- Top Two Boxes with Center '+' Sign Only -->
+    <div class="owner-top-two-bars">
+      <button type="button" class="owner-bar-btn bar-user" onclick="window.location.href='index.html?ownerEdit=1'" title="Store Edit">
+        <span class="bar-plus-center">+</span>
+      </button>
+      <button type="button" class="owner-bar-btn bar-expand" onclick="openExpandLimitsModal()" title="Limits">
+        <span class="bar-plus-center">+</span>
+      </button>
     </div>
 
-    <section class="owner-panel" id="ownerPanelBox">
-      <div class="owner-section">
-        <h3>Profile Visuals</h3>
-        <label><input type="checkbox" id="toggleShowPhoto" onchange="setProfileVisualOption('showPhoto', this.checked)" /> Show Photo</label>
-        <label style="margin-left:14px;"><input type="checkbox" id="toggleShowAvatar" onchange="setProfileVisualOption('showAvatar', this.checked)" /> Show Avatar</label>
-      </div>
+    <!-- Clean Boxes Grid -->
+    <div class="clean-boxes-grid" id="ownerFoldersGrid"></div>
 
-      <div class="owner-section">
-        <h3>Store Address</h3>
-        <p class="info-row">Enter State, City, PIN Code, Street or Landmark, and House Number.</p>
-        <div class="owner-grid">
-          <input class="owner-input" id="addrState" placeholder="State" />
-          <input class="owner-input" id="addrCity" placeholder="City" />
-          <input class="owner-input" id="addrPin" placeholder="PIN Code (6 digits)" />
-          <input class="owner-input" id="addrStreet" placeholder="Street or Landmark" />
-          <input class="owner-input" id="addrHouse" placeholder="House Number" />
+    <!-- Selected Folder Details -->
+    <section class="folder-details-wrap" id="ownerFolderDetailsWrap" style="margin-top:14px;">
+      <h4 id="activeFolderHeading" style="margin-bottom:10px;"></h4>
+
+      <!-- Active Users Tab -->
+      <div class="folder-tab-pane" id="tabActiveUsers" style="display:none;">
+        <div class="stat-box">
+          <div class="stat-num" id="activeUsersCount">0</div>
+          <div class="stat-label">Active Users</div>
+        </div>
+        <div style="margin-top:8px;">
+          <button type="button" class="btn-secondary btn-compact" id="toggleUsersBtn" onclick="toggleUsersList()">View List</button>
+        </div>
+        <div id="activeUsersListWrap" style="display:none;margin-top:10px;">
+          <div id="activeUsersList"></div>
+          <button type="button" class="btn-secondary btn-compact" id="loadMoreUsersBtn" onclick="loadMoreUsers()" style="display:none;margin-top:8px;">Load More</button>
         </div>
       </div>
 
-      <div class="owner-section">
-        <h3>Delivery Time</h3>
-        <div class="owner-grid">
-          <input class="owner-input" id="delivStart" placeholder="Start Time (HH:MM)" />
-          <input class="owner-input" id="delivEnd" placeholder="End Time (HH:MM)" />
+      <!-- Sold Items Tab -->
+      <div class="folder-tab-pane" id="tabSoldItems" style="display:none;">
+        <div style="display:flex;gap:10px;margin-bottom:10px;">
+          <div class="stat-box" style="flex:1;">
+            <div class="stat-num" id="statSold">0</div>
+            <div class="stat-label">Sold Units</div>
+          </div>
+          <div class="stat-box" style="flex:1;">
+            <div class="stat-num" id="statRevenue">₹0</div>
+            <div class="stat-label">Total Sales</div>
+          </div>
         </div>
+        <div id="soldItemsList"></div>
       </div>
 
-      <div class="owner-section">
-        <h3>API &amp; Firebase Keys</h3>
-        <div class="owner-grid">
-          <input class="owner-input" id="keyFirebaseApi" placeholder="Firebase API Key" />
-          <input class="owner-input" id="keyFirebaseProject" placeholder="Firebase Project ID" />
-          <input class="owner-input" id="keyPayment" placeholder="Payment Key" />
-          <input class="owner-input" id="keyOtherApi" placeholder="Other API Key" />
+      <!-- Buyers / Orders Tab -->
+      <div class="folder-tab-pane" id="tabBuyers" style="display:none;">
+        <div class="stat-box" style="margin-bottom:10px;">
+          <div class="stat-num" id="statOrders">0</div>
+          <div class="stat-label">Total Orders</div>
         </div>
+        <div id="buyersList"></div>
+      </div>
+
+      <!-- Custom Folder Tab -->
+      <div class="folder-tab-pane" id="tabCustomFolder" style="display:none;">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input type="text" id="customEntryInput" placeholder="Add entry..." style="flex:1;" />
+          <button type="button" class="btn-primary btn-compact" onclick="addCustomFolderEntry()">Add</button>
+        </div>
+        <div id="customFolderEntriesList"></div>
       </div>
     </section>
+
   </main>
+
+  <!-- Expand Limits Modal (Owner Max 50, Index Max 50, Cover Max 10) -->
+  <div class="modal-backdrop z-70" id="expandLimitsModal">
+    <div class="modal-card modal-wide">
+      <h3>Limits</h3>
+      <div class="field">
+        <label>Owner Boxes (Max 50)</label>
+        <input type="number" id="ownerBoxLimitInput" min="1" max="50" />
+      </div>
+      <div class="field">
+        <label>Store Boxes (Max 50)</label>
+        <input type="number" id="indexBoxLimitInput" min="0" max="50" />
+      </div>
+      <div class="field">
+        <label>Cover Photos (Max 10 — Default 1)</label>
+        <input type="number" id="coverSlotsLimitInput" min="1" max="10" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeExpandLimitsModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveExpandLimits()">Save</button>
+      </div>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="utils.js"></script>
@@ -65,7 +139,29 @@
   <script src="delivery-time.js"></script>
   <script src="ui-render.js"></script>
   <script src="ui-modals.js"></script>
-  <script src="owner-edit.js"></script>
   <script src="main.js"></script>
+  <script src="owner-edit.js"></script>
+  <script>
+    (function lockOwnerPageZoom() {
+      let lastTouch = 0;
+      document.addEventListener("touchend", (e) => {
+        const now = Date.now();
+        if (now - lastTouch <= 300) {
+          e.preventDefault();
+        }
+        lastTouch = now;
+      }, { passive: false });
+
+      document.addEventListener("touchmove", (e) => {
+        if (e.touches && e.touches.length > 1) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      ["gesturestart", "gesturechange", "gestureend", "dblclick"].forEach((ev) => {
+        document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+      });
+    })();
+  </script>
 </body>
 </html>
