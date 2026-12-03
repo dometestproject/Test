@@ -1,1 +1,41 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Store Home</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-container">
+    <div id="storeVisualFrame">
+      <img id="storeProfilePhoto" alt="Store Photo" style="display:none;" />
+      <div id="storeProfileAvatar" style="display:none;">Store</div>
+    </div>
 
+    <h1 id="storeNameDisplay">My Store</h1>
+    <p class="info-row" id="storeAddressDisplay"></p>
+    <p class="info-row" id="storeGpsDisplay"></p>
+    <p class="info-row" id="storePaymentDisplay"></p>
+    <p class="info-row" id="storeDaysDisplay"></p>
+    <p class="info-row" id="storeTimeDisplay"></p>
+
+    <div class="owner-actions">
+      <a class="btn btn-primary" href="owner.html">Owner Panel</a>
+      <a class="btn" href="profile.html">User Profile</a>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="storage.js"></script>
+  <script src="address.js"></script>
+  <script src="payment.js"></script>
+  <script src="delivery-days.js"></script>
+  <script src="delivery-time.js"></script>
+  <script src="ui-render.js"></script>
+  <script src="ui-modals.js"></script>
+  <script src="owner-edit.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
