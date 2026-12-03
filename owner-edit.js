@@ -1,27 +1,31 @@
-console.log("OWNER_EDIT_COMPLETE_V102");
+Console.log("OWNER_EDIT_COMPLETE_V102");
 
 let pendingOwnerEditSlot = null;
 
 function placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl) {
-  if (!titleEl || !coverWrap) return;
-  const targetParent = overlayEl || coverWrap;
-  if (titleEl.parentElement !== targetParent) {
-    targetParent.appendChild(titleEl);
+  if (!titleEl) return;
+  const belowWrap = document.getElementById("belowCoverStoreNameWrap");
+  if (belowWrap) {
+    if (titleEl.parentElement !== belowWrap) {
+      belowWrap.appendChild(titleEl);
+    }
+    titleEl.style.position = "static";
+    titleEl.style.left = "";
+    titleEl.style.top = "";
+    titleEl.style.transform = "";
+    titleEl.style.color = "var(--text)";
+    titleEl.style.display = "inline-block";
+  } else if (coverWrap) {
+    if (titleEl.parentElement !== coverWrap) {
+      coverWrap.insertAdjacentElement("afterend", titleEl);
+    }
+    titleEl.style.position = "static";
+    titleEl.style.left = "";
+    titleEl.style.top = "";
+    titleEl.style.transform = "";
+    titleEl.style.color = "var(--text)";
+    titleEl.style.display = "inline-block";
   }
-  if (!titleEl.textContent || !titleEl.textContent.trim()) {
-    titleEl.textContent = "Store Name";
-  }
-  titleEl.style.position = "absolute";
-  titleEl.style.left = "14px";
-  titleEl.style.top = "12px";
-  titleEl.style.bottom = "auto";
-  titleEl.style.transform = "";
-  titleEl.style.color = "#ffffff";
-  titleEl.style.display = "inline-block";
-  titleEl.style.visibility = "visible";
-  titleEl.style.opacity = "1";
-  titleEl.style.zIndex = "6";
-
   if (overlayEl) {
     overlayEl.style.zIndex = "5";
   }
