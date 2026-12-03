@@ -3,29 +3,20 @@ console.log("OWNER_EDIT_COMPLETE_V102");
 let pendingOwnerEditSlot = null;
 
 function placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl) {
-  if (!titleEl) return;
-  const belowWrap = document.getElementById("belowCoverStoreNameWrap");
-  if (belowWrap) {
-    if (titleEl.parentElement !== belowWrap) {
-      belowWrap.appendChild(titleEl);
-    }
-    titleEl.style.position = "static";
-    titleEl.style.left = "";
-    titleEl.style.top = "";
-    titleEl.style.transform = "";
-    titleEl.style.color = "var(--text)";
-    titleEl.style.display = "inline-block";
-  } else if (coverWrap) {
-    if (titleEl.parentElement !== coverWrap) {
-      coverWrap.insertAdjacentElement("afterend", titleEl);
-    }
-    titleEl.style.position = "static";
-    titleEl.style.left = "";
-    titleEl.style.top = "";
-    titleEl.style.transform = "";
-    titleEl.style.color = "var(--text)";
-    titleEl.style.display = "inline-block";
+  if (!titleEl || !coverWrap) return;
+  const targetParent = overlayEl || coverWrap;
+  if (titleEl.parentElement !== targetParent) {
+    targetParent.appendChild(titleEl);
   }
+  titleEl.style.position = "absolute";
+  titleEl.style.left = "14px";
+  titleEl.style.bottom = "12px";
+  titleEl.style.top = "auto";
+  titleEl.style.transform = "";
+  titleEl.style.color = "#ffffff";
+  titleEl.style.display = "inline-block";
+  titleEl.style.zIndex = "6";
+
   if (overlayEl) {
     overlayEl.style.zIndex = "5";
   }
