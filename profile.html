@@ -1,1 +1,69 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Profile</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app-container">
+    <h1>User Profile</h1>
 
+    <div id="storeVisualFrame">
+      <img id="storeProfilePhoto" alt="Profile Photo" style="display:none;" />
+      <div id="storeProfileAvatar" style="display:none;">User</div>
+    </div>
+
+    <div class="owner-actions">
+      <a class="btn" href="index.html">Back to Store</a>
+      <button class="btn" type="button" onclick="openModal('photoModal')">Upload Photo</button>
+      <button class="btn btn-primary" type="button" onclick="openModal('otpModal')">Verify Phone</button>
+    </div>
+
+    <div class="info-row">
+      <strong>Address:</strong>
+      <div id="storeAddressDisplay"></div>
+      <div id="storeGpsDisplay" style="margin-top:6px;"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="photoModal">
+    <div class="modal-box">
+      <h3>Upload Photo</h3>
+      <input type="file" accept="image/*" onchange="handlePhotoUpload(this)" />
+      <div class="owner-actions">
+        <button class="btn" type="button" onclick="closeModal('photoModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="otpModal">
+    <div class="modal-box">
+      <h3>Phone Verification</h3>
+      <p class="info-row">Single verified phone per account. Use New Registration for a different number.</p>
+      <input class="owner-input" id="otpPhoneInput" placeholder="10-digit phone number" />
+      <div class="owner-actions">
+        <button class="btn" type="button" onclick="requestOtp(getEl('otpPhoneInput')?.value)">Send OTP</button>
+      </div>
+      <input class="owner-input" id="otpCodeInput" placeholder="Enter 6-digit OTP" style="margin-top:8px;" />
+      <div class="owner-actions">
+        <button class="btn btn-primary" type="button" onclick="verifyOtp(getEl('otpCodeInput')?.value)">Verify</button>
+        <button class="btn" type="button" onclick="closeModal('otpModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="storage.js"></script>
+  <script src="address.js"></script>
+  <script src="payment.js"></script>
+  <script src="delivery-days.js"></script>
+  <script src="delivery-time.js"></script>
+  <script src="ui-render.js"></script>
+  <script src="ui-modals.js"></script>
+  <script src="owner-edit.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
