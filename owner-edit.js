@@ -8,6 +8,9 @@ function placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl) {
   if (titleEl.parentElement !== targetParent) {
     targetParent.appendChild(titleEl);
   }
+  if (!titleEl.textContent || !titleEl.textContent.trim()) {
+    titleEl.textContent = "Store Name";
+  }
   titleEl.style.position = "absolute";
   titleEl.style.left = "14px";
   titleEl.style.bottom = "12px";
@@ -15,6 +18,8 @@ function placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl) {
   titleEl.style.transform = "";
   titleEl.style.color = "#ffffff";
   titleEl.style.display = "inline-block";
+  titleEl.style.visibility = "visible";
+  titleEl.style.opacity = "1";
   titleEl.style.zIndex = "6";
 
   if (overlayEl) {
@@ -2406,7 +2411,7 @@ function openCustomTextStylePopup(config) {
         opt.value === st.fontFamily &&
         (opt.italic ? "italic" : "normal") === st.fontStyle &&
         Number(opt.weight) === Number(st.fontWeight) &&
-        Number(opt.letterSpacing) === Number(st.letterSpacing);
+        Number(o.letterSpacing) === Number(st.letterSpacing);
       ctrl.setSelected(active);
     });
     syncChooseFontBtnLabel();
