@@ -1,1 +1,71 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Owner Panel</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="owner-styles.css" />
+</head>
+<body>
+  <main class="app-container">
+    <h1>Owner Settings</h1>
+    <div class="owner-actions">
+      <a class="btn" href="index.html">Back to Store</a>
+      <button class="btn btn-primary" type="button" onclick="startOwnerEdit()">Start Edit</button>
+      <button class="btn btn-primary" type="button" onclick="commitOwnerEdit()">Save Changes</button>
+      <button class="btn btn-danger" type="button" onclick="cancelOwnerEdit()">Cancel Edit</button>
+    </div>
 
+    <section class="owner-panel" id="ownerPanelBox">
+      <div class="owner-section">
+        <h3>Profile Visuals</h3>
+        <label><input type="checkbox" id="toggleShowPhoto" onchange="setProfileVisualOption('showPhoto', this.checked)" /> Show Photo</label>
+        <label style="margin-left:14px;"><input type="checkbox" id="toggleShowAvatar" onchange="setProfileVisualOption('showAvatar', this.checked)" /> Show Avatar</label>
+      </div>
+
+      <div class="owner-section">
+        <h3>Store Address</h3>
+        <p class="info-row">Enter State, City, PIN Code, Street or Landmark, and House Number.</p>
+        <div class="owner-grid">
+          <input class="owner-input" id="addrState" placeholder="State" />
+          <input class="owner-input" id="addrCity" placeholder="City" />
+          <input class="owner-input" id="addrPin" placeholder="PIN Code (6 digits)" />
+          <input class="owner-input" id="addrStreet" placeholder="Street or Landmark" />
+          <input class="owner-input" id="addrHouse" placeholder="House Number" />
+        </div>
+      </div>
+
+      <div class="owner-section">
+        <h3>Delivery Time</h3>
+        <div class="owner-grid">
+          <input class="owner-input" id="delivStart" placeholder="Start Time (HH:MM)" />
+          <input class="owner-input" id="delivEnd" placeholder="End Time (HH:MM)" />
+        </div>
+      </div>
+
+      <div class="owner-section">
+        <h3>API &amp; Firebase Keys</h3>
+        <div class="owner-grid">
+          <input class="owner-input" id="keyFirebaseApi" placeholder="Firebase API Key" />
+          <input class="owner-input" id="keyFirebaseProject" placeholder="Firebase Project ID" />
+          <input class="owner-input" id="keyPayment" placeholder="Payment Key" />
+          <input class="owner-input" id="keyOtherApi" placeholder="Other API Key" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="utils.js"></script>
+  <script src="storage.js"></script>
+  <script src="address.js"></script>
+  <script src="payment.js"></script>
+  <script src="delivery-days.js"></script>
+  <script src="delivery-time.js"></script>
+  <script src="ui-render.js"></script>
+  <script src="ui-modals.js"></script>
+  <script src="owner-edit.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
