@@ -9,8 +9,19 @@
   <link rel="stylesheet" href="owner-styles.css" />
   <style>
     html, body {
-      touch-action: pan-x pan-y !important;
-      -ms-touch-action: pan-x pan-y !important;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+      touch-action: pan-y;
+      -ms-touch-action: pan-y;
+    }
+    body[data-page="owner"] .top-bar,
+    body[data-page="owner"] .owner-panel,
+    body[data-page="owner"] footer {
+      padding-left: 12px;
+      padding-right: 12px;
+      max-width: 100%;
+      overflow-x: hidden;
     }
   </style>
 </head>
