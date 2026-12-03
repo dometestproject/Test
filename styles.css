@@ -104,16 +104,32 @@ body {
   font-weight: 600;
 }
 
+.top-row-pinned-layout {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0 12px;
+}
+
 /* Row 1: Scrollable Small Rounded Boxes (Up to 30 + Profile) */
 .five-boxes-row {
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 0 12px 4px;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
+}
+
+.top-row-pinned-layout .five-boxes-row {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .five-boxes-row::-webkit-scrollbar {
@@ -189,7 +205,7 @@ body {
   display: flex;
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 0 12px 4px;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
