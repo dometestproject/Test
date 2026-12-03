@@ -1,3 +1,73 @@
+(function syncPinModalScrollLock() {
+  function isAnyPinModalOpen() {
+    const pinModal = document.getElementById("pinModal");
+    if (pinModal && pinModal.classList.contains("active")) return true;
+
+    const usersPinOverlay = document.getElementById("usersManagePinPopupOverlay");
+    if (usersPinOverlay && usersPinOverlay.style.display && usersPinOverlay.style.display !== "none") {
+      return true;
+    }
+
+    const activeBackdrop = document.querySelector(".modal-backdrop.active");
+    if (activeBackdrop) return true;
+
+    return false;
+  }
+
+  function applyLockState() {
+    const locked = isAnyPinModalOpen();
+    document.documentElement.style.overflow = locked ? "hidden" : "";
+    document.body.style.overflow = locked ? "hidden" : "";
+    document.documentElement.style.overscrollBehavior = locked ? "none" : "";
+    document.body.style.overscrollBehavior = locked ? "none" : "";
+  }
+
+  window.syncPinModalScrollLock = applyLockState;
+
+  document.addEventListener("touchmove", (e) => {
+    if (!isAnyPinModalOpen()) return;
+    const insideScrollableCard = e.target && typeof e.target.closest === "function"
+      ? e.target.closest(".modal-card")
+      : null;
+    if (!insideScrollableCard) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  document.addEventListener("wheel", (e) => {
+    if (!isAnyPinModalOpen()) return;
+    const insideScrollableCard = e.target && typeof e.target.closest === "function"
+      ? e.target.closest(".modal-card")
+      : null;
+    if (!insideScrollableCard) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", applyLockState, { once: true });
+  } else {
+    applyLockState();
+  }
+
+  const startObserver = () => {
+    if (!document.body || typeof MutationObserver !== "function") return;
+    const obs = new MutationObserver(applyLockState);
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style"]
+    });
+  };
+
+  if (document.body) {
+    startObserver();
+  } else {
+    document.addEventListener("DOMContentLoaded", startObserver, { once: true });
+  }
+})();
+
 populateAgeDropdownList();
 initPasswordEightCharGuards();
 syncSendOtpVisibilityOnPassword();
@@ -17,6 +87,9 @@ window.addEventListener("storage", () => {
   }
   if (OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
     attachOwnerStoreEditHandlers();
+  }
+  if (typeof window.syncPinModalScrollLock === "function") {
+    window.syncPinModalScrollLock();
   }
 });
 
@@ -53,6 +126,10 @@ if (currentPage === "store") {
   }
 }
 
+if (typeof window.syncPinModalScrollLock === "function") {
+  window.syncPinModalScrollLock();
+}
+
 (function attachUsersManagePinPopup() {
   const PIN_VALUE = typeof OWNER_PIN !== "undefined" ? OWNER_PIN : "1234";
   const POPUP_ID = "usersManagePinPopupOverlay";
@@ -72,7 +149,7 @@ if (currentPage === "store") {
       "display:none;position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,0.65);align-items:center;justify-content:center;padding:16px;";
 
     overlay.innerHTML = `
-      <div style="width:100%;max-width:340px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:12px;">
+      <div class="modal-card" style="width:100%;max-width:340px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px;padding:16px;box-shadow:0 12px 30px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:12px;">
         <div style="font-size:1rem;font-weight:700;color:#111827;">Enter PIN</div>
         <input id="${INPUT_ID}" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" style="width:100%;padding:10px 12px;border:1px solid #CBD5E1;border-radius:8px;font-size:1rem;color:#111827;background:#FFFFFF;box-sizing:border-box;" />
         <div id="${ERR_ID}" style="min-height:18px;font-size:0.82rem;font-weight:600;color:#dc2626;"></div>
@@ -96,6 +173,9 @@ if (currentPage === "store") {
       pendingCallback = null;
       if (inputEl) inputEl.value = "";
       if (errEl) errEl.textContent = "";
+      if (typeof window.syncPinModalScrollLock === "function") {
+        window.syncPinModalScrollLock();
+      }
       clearPopupBackStateOnManualClose();
     }
 
@@ -138,6 +218,9 @@ if (currentPage === "store") {
     if (errEl) errEl.textContent = "";
     if (inputEl) inputEl.value = "";
     overlay.style.display = "flex";
+    if (typeof window.syncPinModalScrollLock === "function") {
+      window.syncPinModalScrollLock();
+    }
     pushPopupBackState();
     setTimeout(() => {
       if (inputEl) inputEl.focus();
