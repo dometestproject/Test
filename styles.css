@@ -1,4 +1,3 @@
-/* इस CSS में नाम गायब होने जैसा कोई बग नहीं मिला; नीचे साफ़-सुथरा और व्यवस्थित CSS दिया गया है */
 :root {
   --bg: #f3f4f6;
   --surface: #ffffff;
@@ -14,6 +13,17 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  -ms-touch-action: pan-y;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -21,9 +31,6 @@ body {
   background: var(--bg);
   color: var(--text);
   padding-bottom: 48px;
-  min-height: 100vh;
-  width: 100%;
-  max-width: 100%;
 }
 
 /* Cover Banner */
@@ -105,10 +112,10 @@ body {
   font-weight: 600;
 }
 
-/* Row 1: Scrollable Small Rounded Boxes */
-.five-boxes-row,
-.scroll-row {
+/* Row 1: Scrollable Small Rounded Boxes (Up to 30 + Profile) */
+.five-boxes-row {
   display: flex;
+  gap: 8px;
   overflow-x: auto;
   padding-bottom: 4px;
   scroll-behavior: smooth;
@@ -117,16 +124,7 @@ body {
   -ms-overflow-style: none;
 }
 
-.five-boxes-row {
-  gap: 8px;
-}
-
-.scroll-row {
-  gap: 12px;
-}
-
-.five-boxes-row::-webkit-scrollbar,
-.scroll-row::-webkit-scrollbar {
+.five-boxes-row::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -192,6 +190,24 @@ body {
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--primary);
+}
+
+/* Sections 2-15 Horizontal Scroll */
+.scroll-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scroll-row::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .item-box {
@@ -630,4 +646,14 @@ footer {
   color: #9ca3af;
   font-size: 0.75rem;
   cursor: pointer;
+}
+
+@keyframes storeAdFloatAnim {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes storeAdMarqueeAnim {
+  0% { transform: translateX(65%); }
+  100% { transform: translateX(-65%); }
 }
