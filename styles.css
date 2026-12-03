@@ -40,7 +40,6 @@ body {
   height: 240px;
   background: #1e293b;
   overflow: hidden;
-  border-bottom: 1px solid var(--border);
 }
 
 .cover-wrapper img {
@@ -65,20 +64,6 @@ body {
 .cover-title {
   font-size: 1.55rem;
   font-weight: 800;
-}
-
-.below-cover-title-wrap {
-  width: 100%;
-  padding: 0 12px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-.below-cover-title {
-  color: var(--text);
-  font-size: 1.45rem;
-  font-weight: 800;
-  line-height: 1.25;
 }
 
 .cover-subtitle {
