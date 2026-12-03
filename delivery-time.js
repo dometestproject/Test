@@ -1,39 +1,55 @@
-function getDeliveryTime() {
-  const data = getActiveData();
-  return { ...data.deliveryTime };
-}
+let coverAutoScrollTimer = null;
 
-function isValidTimeSlot(startTime, endTime) {
-  const start = String(startTime ?? "").trim();
-  const end = String(endTime ?? "").trim();
-  const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
-
-  if (!timePattern.test(start) || !timePattern.test(end)) {
-    return false;
-  }
-  return start < end;
-}
-
-function setDeliveryTime(startTime, endTime) {
-  const start = String(startTime ?? "").trim();
-  const end = String(endTime ?? "").trim();
-
-  if (!isValidTimeSlot(start, end)) {
-    return { ok: false, deliveryTime: getDeliveryTime() };
+function startCoverAutoScroll(track, slideCount) {
+  clearInterval(coverAutoScrollTimer);
+  if (OWNER_EDIT_MODE || !track || slideCount <= 1) {
+    if (track) track.scrollLeft = 0;
+    return;
   }
 
-  const data = getActiveData();
-  data.deliveryTime = {
-    startTime: start,
-    endTime: end
-  };
-  saveData(data);
+  let resetTimer = null;
 
-  return { ok: true, deliveryTime: getDeliveryTime() };
+  coverAutoScrollTimer = setInterval(() => {
+    if (!document.body.contains(track)) {
+      clearInterval(coverAutoScrollTimer);
+      clearTimeout(resetTimer);
+      return;
+    }
+
+    const slideWidth = track.clientWidth;
+    if (!slideWidth) return;
+
+    const currentIdx = Math.round(track.scrollLeft / slideWidth);
+    const nextIdx = currentIdx + 1;
+
+    track.style.scrollBehavior = "smooth";
+    track.scrollTo({
+      left: nextIdx * slideWidth,
+      behavior: "smooth"
+    });
+
+    if (nextIdx >= slideCount) {
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        if (!document.body.contains(track)) return;
+        track.style.scrollBehavior = "auto";
+        track.scrollLeft = 0;
+        track.style.scrollBehavior = "smooth";
+      }, 550);
+    }
+  }, 3000);
 }
 
-function formatDeliveryTime(slot) {
-  const current = slot || getDeliveryTime();
-  if (!current.startTime || !current.endTime) return "Not set";
-  return `${current.startTime} - ${current.endTime}`;
+function peekNextCoverHint() {
+  const track = document.getElementById("coverSliderTrack");
+  if (!track || OWNER_EDIT_MODE) return;
+  const peekAmount = Math.min(80, Math.round(track.clientWidth * 0.22));
+  if (peekAmount <= 0) return;
+
+  track.scrollTo({ left: peekAmount, behavior: "smooth" });
+  setTimeout(() => {
+    if (document.body.contains(track)) {
+      track.scrollTo({ left: 0, behavior: "smooth" });
+    }
+  }, 650);
 }
