@@ -1,31 +1,6 @@
-console.log("OWNER_EDIT_COMPLETE_V102");
+console.log("OWNER_EDIT_COMPLETE_V101");
 
 let pendingOwnerEditSlot = null;
-
-function placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl) {
-  if (!titleEl || !coverWrap) return;
-  const targetParent = overlayEl || coverWrap;
-  if (titleEl.parentElement !== targetParent) {
-    targetParent.appendChild(titleEl);
-  }
-  if (!titleEl.textContent || !titleEl.textContent.trim()) {
-    titleEl.textContent = "Store Name";
-  }
-  titleEl.style.position = "absolute";
-  titleEl.style.left = "14px";
-  titleEl.style.bottom = "12px";
-  titleEl.style.top = "auto";
-  titleEl.style.transform = "";
-  titleEl.style.color = "#ffffff";
-  titleEl.style.display = "inline-block";
-  titleEl.style.visibility = "visible";
-  titleEl.style.opacity = "1";
-  titleEl.style.zIndex = "6";
-
-  if (overlayEl) {
-    overlayEl.style.zIndex = "5";
-  }
-}
 
 function safeGetStoreDataRef() {
   try {
@@ -407,12 +382,20 @@ function syncCoverOnlyEditState() {
     renderHeader();
   }
   const coverWrap = document.querySelector(".cover-wrapper");
-  const overlayEl = coverWrap ? coverWrap.querySelector(".cover-overlay") : null;
-  const titleEl = document.getElementById("storeTitle");
-  placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl);
-
-  if (coverWrap && titleEl && typeof enableStoreNameDragOnCover === "function") {
-    enableStoreNameDragOnCover(coverWrap, titleEl);
+  if (coverWrap) {
+    coverWrap.style.position = "relative";
+    coverWrap.style.overflow = "hidden";
+    const overlayEl = typeof ensureCoverStoreTitleElements === "function"
+      ? ensureCoverStoreTitleElements(coverWrap).overlayEl
+      : coverWrap.querySelector(".cover-overlay");
+    const titleEl = document.getElementById("storeTitle");
+    if (overlayEl && titleEl) {
+      overlayEl.style.setProperty("z-index", "22", "important");
+      overlayEl.style.setProperty("display", "inline-flex", "important");
+      if (typeof enableStoreNameDragOnCover === "function") {
+        enableStoreNameDragOnCover(coverWrap, overlayEl);
+      }
+    }
   }
 }
 
@@ -1654,18 +1637,14 @@ function applyBoxSizePanelToDom(sizes) {
   }
 }
 
-function resetBoxItemsNameAndPrice(dataObj) {
+function resetBoxStylesOnly(dataObj) {
   if (!dataObj || !Array.isArray(dataObj.sections)) return;
   dataObj.sections.forEach((sec) => {
     if (!sec || !Array.isArray(sec.items)) return;
     sec.items.forEach((it) => {
-      it.name = "Item";
-      it.price = 0;
-      it.priceText = "0";
       it.priceFontSize = null;
       it.priceColor = null;
       it.nameStyle = null;
-      it.img = "";
     });
   });
 }
@@ -1958,7 +1937,7 @@ function openBoxSizePanelModal(targetRowIdx = null) {
     });
     miniSec.syncAll();
     prodSec.syncAll();
-    resetBoxItemsNameAndPrice(data);
+    resetBoxStylesOnly(data);
     applyBoxSizePanelToDom(sizes);
     renderSections();
     attachOwnerStoreEditHandlers();
@@ -2411,7 +2390,7 @@ function openCustomTextStylePopup(config) {
         opt.value === st.fontFamily &&
         (opt.italic ? "italic" : "normal") === st.fontStyle &&
         Number(opt.weight) === Number(st.fontWeight) &&
-        Number(o.letterSpacing) === Number(st.letterSpacing);
+        Number(opt.letterSpacing) === Number(st.letterSpacing);
       ctrl.setSelected(active);
     });
     syncChooseFontBtnLabel();
@@ -2565,7 +2544,9 @@ function openCustomTextStylePopup(config) {
       draftItemImg = "";
       itemObj.img = "";
       if (photoStatusBadge) photoStatusBadge.textContent = "No Photo";
-      syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      if (typeof syncTargetBoxPhotoOnScreen === "function") {
+        syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      }
     };
 
     pBtnGroup.appendChild(pickPhotoBtn);
@@ -2604,11 +2585,13 @@ function openCustomTextStylePopup(config) {
         priceLiveBadge.style.fontSize = `${draftPriceSize}px`;
         priceLiveBadge.style.color = draftPriceColor;
       }
-      const domPriceEl = getTargetBoxPriceElement(config.sIdx, config.itemId);
-      if (domPriceEl) {
-        domPriceEl.textContent = disp;
-        domPriceEl.style.setProperty("font-size", `${draftPriceSize}px`, "important");
-        domPriceEl.style.setProperty("color", draftPriceColor, "important");
+      if (typeof getTargetBoxPriceElement === "function") {
+        const domPriceEl = getTargetBoxPriceElement(config.sIdx, config.itemId);
+        if (domPriceEl) {
+          domPriceEl.textContent = disp;
+          domPriceEl.style.setProperty("font-size", `${draftPriceSize}px`, "important");
+          domPriceEl.style.setProperty("color", draftPriceColor, "important");
+        }
       }
     };
 
@@ -2665,7 +2648,7 @@ function openCustomTextStylePopup(config) {
 
   const resetBtn = document.createElement("button");
   resetBtn.type = "button";
-  resetBtn.textContent = "Reset";
+  resetBtn.textContent = "Reset Style";
   resetBtn.style.cssText =
     "min-height:42px;padding:8px 12px;border-radius:10px;font-size:0.82rem;font-weight:700;cursor:pointer;";
   resetBtn.onclick = () => {
@@ -2678,35 +2661,20 @@ function openCustomTextStylePopup(config) {
     st.fontSize = Math.max(minSize, Math.min(maxSize, st.fontSize));
     st.borderWidth = getSafeThinBorderWidth(st.fontSize, st.borderWidth);
 
-    const resetText = isStore ? "Store Name" : isSection ? "Name" : "Item";
-    textInput.value = resetText;
     selectedPresetIdx = 0;
     presetControllers.forEach((c, idx) => c.setSelected(idx === 0));
     syncAllControlsFromState();
     syncPreview();
 
     if (isItemBox) {
-      draftItemImg = "";
-      itemObj.img = "";
-      syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
-      if (photoStatusBadge) photoStatusBadge.textContent = "No Photo";
-      draftPriceText = "0";
-      if (priceInput) priceInput.value = "0";
       draftPriceSize = basePriceDefaults.priceFontSize;
       draftPriceColor = basePriceDefaults.priceColor || "#111827";
       if (pSizeSlider && typeof pSizeSlider.setSliderValue === "function") {
         pSizeSlider.setSliderValue(draftPriceSize);
       }
       if (priceLiveBadge) {
-        priceLiveBadge.textContent = "₹0";
         priceLiveBadge.style.fontSize = `${draftPriceSize}px`;
         priceLiveBadge.style.color = draftPriceColor;
-      }
-      const domPriceEl = getTargetBoxPriceElement(config.sIdx, config.itemId);
-      if (domPriceEl) {
-        domPriceEl.textContent = "₹0";
-        domPriceEl.style.setProperty("font-size", `${draftPriceSize}px`, "important");
-        domPriceEl.style.setProperty("color", draftPriceColor, "important");
       }
     }
   };
@@ -2725,10 +2693,10 @@ function openCustomTextStylePopup(config) {
     "flex:1;min-height:42px;padding:8px 14px;border-radius:10px;font-weight:700;cursor:pointer;";
 
   const commitStyleSelection = (applyToAll) => {
-    const rawEnteredText = textInput.value;
-    const finalText = rawEnteredText.length > 0
-      ? rawEnteredText
-      : (isStore ? "Store Name" : isSection ? "Name" : "Item");
+    const trimmedText = textInput.value.trim();
+    const finalText = trimmedText.length > 0
+      ? textInput.value
+      : currentText;
     st.borderWidth = getSafeThinBorderWidth(st.fontSize, st.borderWidth);
 
     if (isStore) {
@@ -3247,7 +3215,7 @@ function ensureOwnerInlineFileInput() {
         data.coverSlots[slotIdx] = adjustedUrl;
         data.coverImg = data.coverSlots.find(Boolean) || adjustedUrl;
         syncCoverOnlyEditState();
-        if (wasFirstEmpty) {
+        if (wasFirstEmpty && typeof peekNextCoverHint === "function") {
           peekNextCoverHint();
         }
       });
@@ -3262,7 +3230,9 @@ function ensureOwnerInlineFileInput() {
         if (item) {
           item.img = croppedUrl;
         }
-        syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
+        if (typeof syncTargetBoxPhotoOnScreen === "function") {
+          syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
+        }
       }, cropDims);
     }
   };
@@ -3544,12 +3514,21 @@ function attachOwnerStoreEditHandlers() {
   document.body.prepend(bar);
 
   const coverWrap = document.querySelector(".cover-wrapper");
-  const overlayEl = coverWrap ? coverWrap.querySelector(".cover-overlay") : null;
-  const titleEl = document.getElementById("storeTitle");
-  placeStoreTitleBelowCoverInitially(coverWrap, overlayEl, titleEl);
+  if (coverWrap) {
+    coverWrap.style.position = "relative";
+    coverWrap.style.overflow = "hidden";
 
-  if (coverWrap && titleEl && typeof enableStoreNameDragOnCover === "function") {
-    enableStoreNameDragOnCover(coverWrap, titleEl);
+    const overlayEl = typeof ensureCoverStoreTitleElements === "function"
+      ? ensureCoverStoreTitleElements(coverWrap).overlayEl
+      : coverWrap.querySelector(".cover-overlay");
+    const titleEl = document.getElementById("storeTitle");
+    if (overlayEl && titleEl) {
+      overlayEl.style.setProperty("z-index", "22", "important");
+      overlayEl.style.setProperty("display", "inline-flex", "important");
+      if (typeof enableStoreNameDragOnCover === "function") {
+        enableStoreNameDragOnCover(coverWrap, overlayEl);
+      }
+    }
   }
 
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
@@ -3807,13 +3786,6 @@ function attachOwnerStoreEditHandlers() {
     );
   });
 })();
-
-if (document.body.getAttribute("data-page") === "store") {
-  const coverWrapInit = document.querySelector(".cover-wrapper");
-  const overlayInit = coverWrapInit ? coverWrapInit.querySelector(".cover-overlay") : null;
-  const titleInit = document.getElementById("storeTitle");
-  placeStoreTitleBelowCoverInitially(coverWrapInit, overlayInit, titleInit);
-}
 
 if (document.body.getAttribute("data-page") === "store" && OWNER_EDIT_MODE) {
   if (!draftStoreData) initDraftStoreData();
