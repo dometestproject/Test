@@ -66,6 +66,17 @@ body {
   font-weight: 800;
 }
 
+.below-cover-title-wrap {
+  width: 100%;
+  padding: 10px 12px 2px;
+}
+
+.below-cover-title {
+  color: var(--text);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
 .cover-subtitle {
   font-size: 0.9rem;
   color: #e2e8f0;
