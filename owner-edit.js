@@ -3421,6 +3421,9 @@ function lockOwnerPage() {
 function renderOwnerWorkspace() {
   updateLimitsBadge();
   renderFolderGrid();
+  if (typeof selectOwnerFolder === "function") {
+    selectOwnerFolder(activeFolderIdx || 0);
+  }
 }
 
 function attachOwnerStoreEditHandlers() {
