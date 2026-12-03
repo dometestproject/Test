@@ -1,38 +1,59 @@
-const AVAILABLE_PAYMENT_METHODS = ["COD", "UPI", "CARD"];
+let activeOrderItem = null;
 
-function getPaymentConfig() {
-  const data = getActiveData();
-  return {
-    enabledMethods: [...data.payment.enabledMethods],
-    selectedMethod: data.payment.selectedMethod
-  };
+function openOrderModal(sectionIdx, itemId) {
+  const data = getWorkingStoreData();
+  const item = data.sections[sectionIdx]?.items.find((i) => i.id === itemId);
+  if (!item) return;
+  activeOrderItem = item;
+  const priceDisplay = formatItemPriceDisplay(item);
+  document.getElementById("modalItemTitle").textContent = item.name !== undefined && item.name !== null && String(item.name).length > 0
+    ? String(item.name)
+    : "Item";
+  document.getElementById("modalItemPrice").textContent = `Price: ${priceDisplay}`;
+
+  const up = data.userProfile || {};
+  const fullName = up.isLoggedIn ? [up.firstName, up.surname].filter(Boolean).join(" ") : "";
+  document.getElementById("orderCustomer").value = fullName;
+  document.getElementById("orderQty").value = "1";
+  document.getElementById("orderModal").classList.add("active");
+  pushPopupBackState();
 }
 
-function setSelectedPaymentMethod(method) {
-  const data = getActiveData();
-  const chosen = String(method ?? "").trim();
-  if (!data.payment.enabledMethods.includes(chosen)) {
-    return { ok: false, payment: getPaymentConfig() };
-  }
-  data.payment.selectedMethod = chosen;
-  saveData(data);
-  return { ok: true, payment: getPaymentConfig() };
+function closeOrderModal() {
+  document.getElementById("orderModal").classList.remove("active");
+  activeOrderItem = null;
+  clearPopupBackStateOnManualClose();
 }
 
-function setEnabledPaymentMethods(methods) {
-  const data = getActiveData();
-  const cleaned = Array.isArray(methods)
-    ? methods.map((m) => String(m).trim()).filter((m) => AVAILABLE_PAYMENT_METHODS.includes(m))
-    : [];
-  const finalMethods = cleaned.length ? [...new Set(cleaned)] : ["COD"];
-  const selectedMethod = finalMethods.includes(data.payment.selectedMethod)
-    ? data.payment.selectedMethod
-    : finalMethods[0];
+function confirmOrder() {
+  if (!activeOrderItem) return;
+  const up = storeData.userProfile || {};
+  const loggedInUser = Boolean(up.isLoggedIn && up.otpVerified);
+  const defaultName = loggedInUser ? ([up.firstName, up.surname].filter(Boolean).join(" ") || "Customer") : "Customer";
+  const customer = document.getElementById("orderCustomer").value.trim() || defaultName;
+  const qty = Math.max(1, parseInt(document.getElementById("orderQty").value, 10) || 1);
+  const unitPrice = getNumericItemPrice(activeOrderItem);
+  const amount = Number((unitPrice * qty).toFixed(2));
 
-  data.payment = {
-    enabledMethods: finalMethods,
-    selectedMethod
-  };
-  saveData(data);
-  return getPaymentConfig();
+  const cleanItemName = activeOrderItem.name !== undefined && activeOrderItem.name !== null && String(activeOrderItem.name).length > 0
+    ? String(activeOrderItem.name)
+    : "Item";
+
+  storeData.orders.push({
+    customer,
+    customerPhone: loggedInUser ? (up.phone || "") : "",
+    otpVerified: loggedInUser,
+    customerPhoto: loggedInUser ? (up.photo || "") : "",
+    itemId: activeOrderItem.id,
+    itemName: cleanItemName,
+    itemPrice: unitPrice,
+    itemPriceText: formatItemPriceDisplay(activeOrderItem),
+    itemImg: activeOrderItem.img || "",
+    qty,
+    amount
+  });
+
+  saveData();
+  closeOrderModal();
+  alert(`Order Placed: ${cleanItemName} | Total: ₹${amount}`);
 }
