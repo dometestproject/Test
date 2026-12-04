@@ -2396,7 +2396,7 @@ function openCustomTextStylePopup(config) {
         opt.value === st.fontFamily &&
         (opt.italic ? "italic" : "normal") === st.fontStyle &&
         Number(opt.weight) === Number(st.fontWeight) &&
-        Number(opt.letterSpacing) === Number(st.letterSpacing);
+        Number(o.letterSpacing) === Number(st.letterSpacing);
       ctrl.setSelected(active);
     });
     syncChooseFontBtnLabel();
