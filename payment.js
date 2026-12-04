@@ -1,11 +1,4 @@
-let activeOrderItem = null;
-
-function calculateOrderAmount(item, rawQtyValue) {
-  const qty = Math.max(1, parseInt(rawQtyValue, 10) || 1);
-  const unitPrice = Number(getNumericItemPrice(item)) || 0;
-  const amount = Number((unitPrice * qty).toFixed(2));
-  return { qty, unitPrice, amount };
-}
+Let activeOrderItem = null;
 
 function openOrderModal(sectionIdx, itemId) {
   const data = getWorkingStoreData();
@@ -33,29 +26,23 @@ function closeOrderModal() {
 }
 
 function finalizeOrderRecord(orderRecord) {
-  const cleanRecord = {
-    ...orderRecord,
-    qty: Math.max(1, Number(orderRecord.qty) || 1),
-    amount: Number.isFinite(Number(orderRecord.amount)) ? Number(orderRecord.amount) : 0
-  };
-
-  storeData.orders.push(cleanRecord);
+  storeData.orders.push(orderRecord);
   saveData();
 
   if (typeof isServiceActive === "function" && isServiceActive("whatsapp")) {
     const waCfg = getServiceConfig("whatsapp").config;
     void waCfg;
-    void cleanRecord;
+    void orderRecord;
   }
 
   if (typeof isServiceActive === "function" && isServiceActive("email")) {
     const mailCfg = getServiceConfig("email").config;
     void mailCfg;
-    void cleanRecord;
+    void orderRecord;
   }
 
   closeOrderModal();
-  alert(`Order Placed: ${cleanRecord.itemName} | Total: ₹${cleanRecord.amount}`);
+  alert(`Order Placed: ${orderRecord.itemName} | Total: ₹${orderRecord.amount}`);
 }
 
 function confirmOrder() {
@@ -64,7 +51,9 @@ function confirmOrder() {
   const loggedInUser = Boolean(up.isLoggedIn && up.otpVerified);
   const defaultName = loggedInUser ? ([up.firstName, up.surname].filter(Boolean).join(" ") || "Customer") : "Customer";
   const customer = document.getElementById("orderCustomer").value.trim() || defaultName;
-  const { qty, unitPrice, amount } = calculateOrderAmount(activeOrderItem, document.getElementById("orderQty").value);
+  const qty = Math.max(1, parseInt(document.getElementById("orderQty").value, 10) || 1);
+  const unitPrice = getNumericItemPrice(activeOrderItem);
+  const amount = Number((unitPrice * qty).toFixed(2));
 
   const cleanItemName = activeOrderItem.name !== undefined && activeOrderItem.name !== null && String(activeOrderItem.name).length > 0
     ? String(activeOrderItem.name)
