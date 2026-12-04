@@ -52,7 +52,8 @@ function buildInitialData() {
     storeTitle: "Store Name",
     storeSubtitle: "",
     titlePos: { x: 0, y: 0 },
-    titlePosNorm: { rx: 0, ry: 0 },
+    titlePosNorm: { rx: 0, ry: 1 },
+    titlePosMovedByUser: false,
     titleFont: STORE_FONT_OPTIONS[0].value,
     titleFontStyle: "normal",
     titleSize: 30,
@@ -122,7 +123,10 @@ function normalizeStoreData(raw) {
     data.titlePos = { x: 0, y: 0 };
   }
   if (!data.titlePosNorm || typeof data.titlePosNorm.rx !== "number" || typeof data.titlePosNorm.ry !== "number") {
-    data.titlePosNorm = { rx: 0, ry: 0 };
+    data.titlePosNorm = { rx: 0, ry: 1 };
+  }
+  if (typeof data.titlePosMovedByUser !== "boolean") {
+    data.titlePosMovedByUser = false;
   }
   if (!data.titleFont) data.titleFont = STORE_FONT_OPTIONS[0].value;
   if (!data.titleFontStyle) data.titleFontStyle = "normal";
