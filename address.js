@@ -32,15 +32,15 @@ function syncTitleNormalizedPos(data, coverWrap, overlayEl) {
 
   const boxW = overlayEl.offsetWidth || 0;
   const boxH = overlayEl.offsetHeight || 0;
-  const maxX = Math.max(1, wrapRect.width - boxW);
-  const maxY = Math.max(1, wrapRect.height - boxH);
+  const maxX = Math.max(0, wrapRect.width - boxW);
+  const maxY = Math.max(0, wrapRect.height - boxH);
 
   const curX = Number(data.titlePos && data.titlePos.x) || 0;
   const curY = Number(data.titlePos && data.titlePos.y) || 0;
 
   data.titlePosNorm = {
-    rx: Math.min(1, Math.max(0, curX / maxX)),
-    ry: Math.min(1, Math.max(0, curY / maxY))
+    rx: maxX > 0 ? Math.min(1, Math.max(0, curX / maxX)) : 0,
+    ry: maxY > 0 ? Math.min(1, Math.max(0, curY / maxY)) : 0
   };
 }
 
@@ -143,6 +143,10 @@ function enableStoreNameDragOnCover(coverWrap, overlayEl) {
   };
 
   overlayEl.onpointerup = () => {
+    dragging = false;
+  };
+
+  overlayEl.onpointercancel = () => {
     dragging = false;
   };
 }
