@@ -1,4 +1,4 @@
-Let activeOrderItem = null;
+let activeOrderItem = null;
 
 function openOrderModal(sectionIdx, itemId) {
   const data = getWorkingStoreData();
