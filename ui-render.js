@@ -1217,6 +1217,14 @@ function renderSections() {
             { id: "0-3", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
             { id: "0-4", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null }
           ]
+        },
+        {
+          title: "Popular",
+          items: [
+            { id: "1-1", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
+            { id: "1-2", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
+            { id: "1-3", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null }
+          ]
         }
       ];
 
@@ -1438,3 +1446,22 @@ window.enableStoreNameDragOnCover = enableStoreNameDragOnCover;
 window.applyBoxSizeStyles = applyBoxSizeStyles;
 window.syncStripBarCornerDesign = syncStripBarCornerDesign;
 window.applyCoverHeightStyle = applyCoverHeightStyle;
+
+(function ensureStoreSectionsRendered() {
+  function runIfEmpty() {
+    try {
+      const page = document.body ? document.body.getAttribute("data-page") : "";
+      const container = document.getElementById("sectionsContainer");
+      if (container && (page === "store" || !page) && container.children.length === 0) {
+        renderSections();
+      }
+    } catch (e) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(runIfEmpty, 60), { once: true });
+  } else {
+    setTimeout(runIfEmpty, 60);
+  }
+  window.addEventListener("load", () => setTimeout(runIfEmpty, 120), { once: true });
+})();
