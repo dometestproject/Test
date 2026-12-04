@@ -2,259 +2,6 @@ console.log("OWNER_EDIT_COMPLETE_V101");
 
 let pendingOwnerEditSlot = null;
 
-function isOwnerEditActive() {
-  return typeof OWNER_EDIT_MODE !== "undefined" ? Boolean(OWNER_EDIT_MODE) : false;
-}
-
-function setOwnerEditActiveFlag(val) {
-  if (typeof setOwnerEditMode === "function") {
-    setOwnerEditMode(Boolean(val));
-  } else if (typeof OWNER_EDIT_MODE !== "undefined") {
-    OWNER_EDIT_MODE = Boolean(val);
-  }
-}
-
-function getSafeEditorAccentColor() {
-  return typeof FIXED_EDITOR_COLOR !== "undefined" && FIXED_EDITOR_COLOR
-    ? FIXED_EDITOR_COLOR
-    : "#0f766e";
-}
-
-function getSafeSoftBtnBg() {
-  return typeof SOFT_POPUP_BTN_BG !== "undefined" && SOFT_POPUP_BTN_BG
-    ? SOFT_POPUP_BTN_BG
-    : "#fff7ed";
-}
-
-function getSafeSoftBtnText() {
-  return typeof SOFT_POPUP_BTN_TEXT !== "undefined" && SOFT_POPUP_BTN_TEXT
-    ? SOFT_POPUP_BTN_TEXT
-    : "#9a3412";
-}
-
-function getSafeSoftBtnBorder() {
-  return typeof SOFT_POPUP_BTN_BORDER !== "undefined" && SOFT_POPUP_BTN_BORDER
-    ? SOFT_POPUP_BTN_BORDER
-    : "#fdba74";
-}
-
-function getSafeOwnerPin() {
-  return typeof OWNER_PIN !== "undefined" && OWNER_PIN ? String(OWNER_PIN) : "1234";
-}
-
-function getSafeMaxCoverSlots() {
-  return typeof MAX_COVER_SLOTS !== "undefined" ? Number(MAX_COVER_SLOTS) || 10 : 10;
-}
-
-function getSafeMaxTopRowBoxes() {
-  return typeof MAX_TOP_ROW_BOXES !== "undefined" ? Number(MAX_TOP_ROW_BOXES) || 5 : 5;
-}
-
-function getSafeMaxIndexBoxes() {
-  return typeof MAX_INDEX_BOXES !== "undefined" ? Number(MAX_INDEX_BOXES) || 50 : 50;
-}
-
-function getSafeFallbackBoxSizes() {
-  if (typeof FALLBACK_BOX_SIZES !== "undefined" && FALLBACK_BOX_SIZES) {
-    return FALLBACK_BOX_SIZES;
-  }
-  if (typeof DEFAULT_BOX_SIZES !== "undefined" && DEFAULT_BOX_SIZES) {
-    return DEFAULT_BOX_SIZES;
-  }
-  return {
-    miniBox: {
-      width: 92,
-      height: 120,
-      imgHeight: 74,
-      fontSize: 12,
-      priceFontSize: 12,
-      priceColor: "#111827",
-      bgColor: "#ffffff",
-      textBgTransparent: false
-    },
-    productBox: {
-      width: 150,
-      height: 210,
-      imgHeight: 125,
-      fontSize: 13,
-      priceFontSize: 13,
-      priceColor: "#111827",
-      bgColor: "#ffffff",
-      textBgTransparent: false
-    }
-  };
-}
-
-function getSafeStoreNamePalette() {
-  if (typeof STORE_NAME_COLORS !== "undefined" && Array.isArray(STORE_NAME_COLORS) && STORE_NAME_COLORS.length > 0) {
-    return STORE_NAME_COLORS;
-  }
-  return ["#ffffff", "#fde047", "#fdba74", "#7dd3fc"];
-}
-
-function getSafeFontOptions() {
-  if (typeof STORE_FONT_OPTIONS !== "undefined" && Array.isArray(STORE_FONT_OPTIONS) && STORE_FONT_OPTIONS.length > 0) {
-    return STORE_FONT_OPTIONS;
-  }
-  return [
-    { label: "System Sans", value: "system-ui, -apple-system, sans-serif", italic: false, weight: 700, letterSpacing: 0, textTransform: "none" }
-  ];
-}
-
-function clampNumericRange(val, min, max, fallback) {
-  const num = Number(val);
-  if (!Number.isFinite(num)) return fallback;
-  if (typeof clampNum === "function") {
-    return clampNum(num, min, max, fallback);
-  }
-  return Math.max(min, Math.min(max, num));
-}
-
-function normalizeOwnerTextStyleSafe(raw, defaults = {}) {
-  if (typeof normalizeTextStyle === "function") {
-    return normalizeTextStyle(raw, defaults);
-  }
-  const src = raw && typeof raw === "object" ? raw : {};
-  const fonts = getSafeFontOptions();
-  return {
-    fontFamily: src.fontFamily || defaults.fontFamily || fonts[0].value,
-    fontStyle: src.fontStyle || defaults.fontStyle || "normal",
-    fontWeight: Number(src.fontWeight) || Number(defaults.fontWeight) || 700,
-    fontSize: Number(src.fontSize) || Number(defaults.fontSize) || 14,
-    color: src.color || defaults.color || "#111827",
-    letterSpacing: src.letterSpacing !== undefined ? Number(src.letterSpacing) || 0 : 0,
-    textTransform: src.textTransform || defaults.textTransform || "none",
-    glowEnabled: Boolean(src.glowEnabled),
-    glowColor: src.glowColor || "#38bdf8",
-    glowSize: Number(src.glowSize) || 12,
-    borderEnabled: Boolean(src.borderEnabled),
-    borderColor: src.borderColor || "#0f172a",
-    borderWidth: src.borderWidth !== undefined ? Number(src.borderWidth) : 1.2,
-    bgEnabled: Boolean(src.bgEnabled),
-    bgColor: src.bgColor || "#0f172a",
-    bgOpacity: src.bgOpacity !== undefined ? Number(src.bgOpacity) : 0.72,
-    bgRadius: Number(src.bgRadius) || 8
-  };
-}
-
-function applyOwnerTextStyleSafe(el, st) {
-  if (!el || !st) return;
-  if (typeof applyTextStyleToElement === "function") {
-    applyTextStyleToElement(el, st);
-    return;
-  }
-  el.style.fontFamily = st.fontFamily || "inherit";
-  el.style.fontStyle = st.fontStyle || "normal";
-  el.style.fontWeight = String(st.fontWeight || 700);
-  el.style.fontSize = `${Number(st.fontSize) || 14}px`;
-  el.style.color = st.color || "#111827";
-  el.style.letterSpacing = `${Number(st.letterSpacing) || 0}px`;
-  el.style.textTransform = st.textTransform || "none";
-}
-
-function getSafeThinBorderWidth(fontSize, rawWidth) {
-  const fs = Math.max(8, Number(fontSize) || 14);
-  const maxAllowed = Math.max(1.2, Math.min(2.6, Number((fs * 0.08).toFixed(1))));
-  const parsed = Number(rawWidth);
-  if (!Number.isFinite(parsed) || parsed <= 0) return Math.min(1.4, maxAllowed);
-  return Math.max(0.8, Math.min(maxAllowed, Number(parsed.toFixed(1))));
-}
-
-function getEffectiveBoxSizesSafe(data, sIdx) {
-  if (typeof getEffectiveBoxSizesForSection === "function") {
-    return getEffectiveBoxSizesForSection(data, sIdx);
-  }
-  const fb = getSafeFallbackBoxSizes();
-  if (typeof normalizeBoxSizes === "function") {
-    return normalizeBoxSizes(data && data.boxSizes ? data.boxSizes : fb);
-  }
-  return {
-    miniBox: { ...fb.miniBox, ...((data && data.boxSizes && data.boxSizes.miniBox) || {}) },
-    productBox: { ...fb.productBox, ...((data && data.boxSizes && data.boxSizes.productBox) || {}) }
-  };
-}
-
-function hsvToHexFallback(h, s, v) {
-  const hue = ((Number(h) % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(1, Number(s) || 0));
-  const val = Math.max(0, Math.min(1, Number(v) || 0));
-  const c = val * sat;
-  const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = val - c;
-  let r1 = 0, g1 = 0, b1 = 0;
-
-  if (hue < 60) { r1 = c; g1 = x; }
-  else if (hue < 120) { r1 = x; g1 = c; }
-  else if (hue < 180) { g1 = c; b1 = x; }
-  else if (hue < 240) { g1 = x; b1 = c; }
-  else if (hue < 300) { r1 = x; b1 = c; }
-  else { r1 = c; b1 = x; }
-
-  const toHex = (n) => Math.round((n + m) * 255).toString(16).padStart(2, "0");
-  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
-}
-
-function getColorNameFromHsvSafe(h, s, v) {
-  if (typeof getColorNameFromHsv === "function") {
-    return getColorNameFromHsv(h, s, v);
-  }
-  if (v < 0.15) return "Black";
-  if (s < 0.12 && v > 0.85) return "White";
-  if (s < 0.15) return "Gray";
-  const hue = ((Number(h) % 360) + 360) % 360;
-  if (hue < 15 || hue >= 345) return "Red";
-  if (hue < 45) return "Orange";
-  if (hue < 70) return "Yellow";
-  if (hue < 155) return "Green";
-  if (hue < 200) return "Cyan";
-  if (hue < 255) return "Blue";
-  if (hue < 295) return "Purple";
-  return "Pink";
-}
-
-function getTargetBoxPriceElement(sIdx, itemId) {
-  const secEl = document.querySelector(`#sectionsContainer .row-section[data-section-index="${sIdx}"]`);
-  if (!secEl) return null;
-  const cards = secEl.querySelectorAll(".mini-box, .item-box");
-  for (const card of cards) {
-    if (card.dataset && card.dataset.itemId === String(itemId)) {
-      return card.querySelector(".item-price, .mini-price, [data-role='price']");
-    }
-  }
-  return null;
-}
-
-function syncTargetBoxPhotoOnScreen(sIdx, itemId, photoUrl) {
-  const secEl = document.querySelector(`#sectionsContainer .row-section[data-section-index="${sIdx}"]`);
-  if (!secEl) return;
-  const cards = secEl.querySelectorAll(".mini-box, .item-box");
-  for (const card of cards) {
-    if (card.dataset && card.dataset.itemId === String(itemId)) {
-      const img = card.querySelector("img");
-      if (img) {
-        img.src = photoUrl || "";
-        img.style.display = photoUrl ? "" : "none";
-      }
-      break;
-    }
-  }
-}
-
-function refreshStoreSectionsSafe() {
-  if (typeof renderSections === "function") {
-    renderSections();
-  }
-  if (typeof window.applyBoxSizeStyles === "function") {
-    window.applyBoxSizeStyles();
-  }
-}
-
-function refreshStoreHeaderSafe() {
-  if (typeof renderHeader === "function") {
-    renderHeader();
-  }
-}
-
 function ensureCoverTitleAtBottom(coverWrap) {
   if (!coverWrap) return;
   const overlayEl = typeof ensureCoverStoreTitleElements === "function"
@@ -388,18 +135,15 @@ let isSyncingPhotoVisibility = false;
 })();
 
 function getEditorFixedColor() {
-  return getSafeEditorAccentColor();
+  return FIXED_EDITOR_COLOR;
 }
 
 function setButtonSoftIdleStyle(btn) {
   if (!btn) return;
-  const bg = getSafeSoftBtnBg();
-  const fg = getSafeSoftBtnText();
-  const br = getSafeSoftBtnBorder();
-  btn.style.background = bg;
-  btn.style.backgroundColor = bg;
-  btn.style.color = fg;
-  btn.style.border = `1px solid ${br}`;
+  btn.style.background = SOFT_POPUP_BTN_BG;
+  btn.style.backgroundColor = SOFT_POPUP_BTN_BG;
+  btn.style.color = SOFT_POPUP_BTN_TEXT;
+  btn.style.border = `1px solid ${SOFT_POPUP_BTN_BORDER}`;
 }
 
 function setButtonActiveAccentStyle(btn, hexColor = getEditorFixedColor()) {
@@ -461,6 +205,7 @@ function removeOwnerSelectionModalIfExists() {
 function openOwnerChoicesSelectionModal() {
   removeOwnerSelectionModalIfExists();
   const data = safeGetStoreDataRef();
+
   const authOpts = getOwnerAuthOptions(data);
   const authState = { ...authOpts };
 
@@ -497,7 +242,7 @@ function openOwnerChoicesSelectionModal() {
 
   const authHead = document.createElement("span");
   authHead.textContent = "Registration & Login Choices";
-  authHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${getSafeSoftBtnText()};`;
+  authHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
   authBox.appendChild(authHead);
 
   const authItems = [
@@ -558,7 +303,7 @@ function openOwnerChoicesSelectionModal() {
     data.authServices = { ...authState };
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
     if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = typeof getServiceConfig === "function" ? getServiceConfig("liveService").config : null;
+      const liveCfg = getServiceConfig("liveService").config;
       void liveCfg;
     }
     modal.remove();
@@ -622,7 +367,7 @@ function showBottomSavedPopup(message = "Saved Successfully") {
   toast.id = "ownerBottomSavedToast";
   toast.textContent = message;
   toast.style.cssText =
-    `position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${getSafeSoftBtnBorder()};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
+    `position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
 
   document.body.appendChild(toast);
   setTimeout(() => {
@@ -656,7 +401,9 @@ function removeOwnerStoreEditUI() {
 }
 
 function syncCoverOnlyEditState() {
-  refreshStoreHeaderSafe();
+  if (typeof renderHeader === "function") {
+    renderHeader();
+  }
   const coverWrap = document.querySelector(".cover-wrapper");
   if (coverWrap) {
     coverWrap.style.position = "relative";
@@ -673,10 +420,6 @@ function applyDraftThemeColor(hexColor) {
   if (typeof syncStripBarCornerDesign === "function") {
     syncStripBarCornerDesign();
   }
-}
-
-function toHexFromHsv(h, s, v) {
-  return typeof hsvToHex === "function" ? hsvToHex(h, s, v) : hsvToHexFallback(h, s, v);
 }
 
 function openStandaloneColorPicker(initialColor, onChooseColor, onCancelRestore, options = {}) {
@@ -799,13 +542,13 @@ function openStandaloneColorPicker(initialColor, onChooseColor, onCancelRestore,
   }
 
   function syncColorUI() {
-    const pureHueHex = toHexFromHsv(hue, 1, 1);
+    const pureHueHex = hsvToHex(hue, 1, 1);
     shadeArea.style.background = pureHueHex;
     hueKnob.style.left = `${(hue / 360) * 100}%`;
     hueKnob.style.background = pureHueHex;
 
-    const chosenHex = toHexFromHsv(hue, sat, val);
-    const cname = getColorNameFromHsvSafe(hue, sat, val);
+    const chosenHex = hsvToHex(hue, sat, val);
+    const cname = getColorNameFromHsv(hue, sat, val);
     leftSwatch.style.background = chosenHex;
     thumbRing.style.left = `${sat * 100}%`;
     thumbRing.style.top = `${(1 - val) * 100}%`;
@@ -1024,7 +767,7 @@ function makeLabeledSlider(labelText, min, max, step, initialVal, unitSuffix, ac
 
   const valBadge = document.createElement("span");
   valBadge.textContent = `${initialVal}${unitSuffix}`;
-  valBadge.style.cssText = `font-size:0.84rem;font-weight:700;color:${getSafeSoftBtnText()};`;
+  valBadge.style.cssText = `font-size:0.84rem;font-weight:700;color:${SOFT_POPUP_BTN_TEXT};`;
 
   const knobSlider = createBlueKnobSlider(min, max, step, initialVal, (num) => {
     valBadge.textContent = `${num}${unitSuffix}`;
@@ -1104,12 +847,12 @@ function openCoverManagerModal() {
   const ownerDefaultCoverH = INITIAL_OWNER_COVER_HEIGHT;
   const savedCoverHeight = data.coverHeight ?? null;
   let draftH = Number.isFinite(Number(savedCoverHeight)) && Number(savedCoverHeight) > 0
-    ? clampNumericRange(savedCoverHeight, 110, 380, ownerDefaultCoverH)
+    ? clampNum(savedCoverHeight, 110, 380, ownerDefaultCoverH)
     : ownerDefaultCoverH;
 
   const setVisualCoverHeight = (hVal) => {
     if (!coverWrap) return;
-    const ch = clampNumericRange(hVal, 110, 380, ownerDefaultCoverH);
+    const ch = clampNum(hVal, 110, 380, ownerDefaultCoverH);
     coverWrap.style.setProperty("height", `${ch}px`, "important");
     coverWrap.style.setProperty("min-height", `${ch}px`, "important");
     coverWrap.style.setProperty("max-height", `${ch}px`, "important");
@@ -1444,7 +1187,7 @@ function openStripHeightEditorModal(sIdx, stripEl) {
     sec.barGradBottom = prevBotCol;
     sec.barSpacing = prevSpacing;
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
 
@@ -1661,7 +1404,7 @@ function openStripHeightEditorModal(sIdx, stripEl) {
   applyBtn.onclick = () => {
     syncLiveStrip();
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
@@ -1686,7 +1429,7 @@ function openStripHeightEditorModal(sIdx, stripEl) {
       s.barGradBottom = useTwoColors ? draftBotCol : "";
     });
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
     (data.sections || []).forEach((s, idx) => {
       const sEl = document.querySelector(`#sectionsContainer .row-section[data-section-index="${idx}"] .strip-bar`);
@@ -1823,7 +1566,7 @@ function openCustomAdEditorModal(sIdx) {
   clearAdBtn.onclick = () => {
     sec.customAd = null;
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
 
@@ -1848,7 +1591,7 @@ function openCustomAdEditorModal(sIdx) {
       };
     }
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
@@ -1868,16 +1611,15 @@ function openCustomAdEditorModal(sIdx) {
 
 function getCurrentBoxSizesForEdit() {
   const data = getWorkingStoreData();
-  const fb = getSafeFallbackBoxSizes();
   if (typeof normalizeBoxSizes === "function") {
-    data.boxSizes = normalizeBoxSizes(data.boxSizes || fb);
+    data.boxSizes = normalizeBoxSizes(data.boxSizes);
     return data.boxSizes;
   }
   if (!data.boxSizes || typeof data.boxSizes !== "object") {
-    data.boxSizes = JSON.parse(JSON.stringify(fb));
+    data.boxSizes = JSON.parse(JSON.stringify(FALLBACK_BOX_SIZES));
   }
-  data.boxSizes.miniBox = { ...fb.miniBox, ...(data.boxSizes.miniBox || {}) };
-  data.boxSizes.productBox = { ...fb.productBox, ...(data.boxSizes.productBox || {}) };
+  data.boxSizes.miniBox = { ...FALLBACK_BOX_SIZES.miniBox, ...(data.boxSizes.miniBox || {}) };
+  data.boxSizes.productBox = { ...FALLBACK_BOX_SIZES.productBox, ...(data.boxSizes.productBox || {}) };
   return data.boxSizes;
 }
 
@@ -1929,7 +1671,6 @@ function openBoxSizePanelModal(targetRowIdx = null) {
 
   const data = getWorkingStoreData();
   const accentHex = getEditorFixedColor();
-  const fb = getSafeFallbackBoxSizes();
   const sizes = getCurrentBoxSizesForEdit();
   const snapshotGlobalSizes = JSON.parse(JSON.stringify(data.boxSizes));
   const snapshotRowCustomSizes = (data.sections || []).map((s) =>
@@ -1977,7 +1718,7 @@ function openBoxSizePanelModal(targetRowIdx = null) {
       window.applyBoxSizeStyles();
     }
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
 
@@ -1995,7 +1736,7 @@ function openBoxSizePanelModal(targetRowIdx = null) {
 
     const secTitle = document.createElement("span");
     secTitle.textContent = sectionLabel;
-    secTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${getSafeSoftBtnText()};`;
+    secTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
 
     const badge = document.createElement("span");
     badge.style.cssText = "font-size:0.74rem;font-weight:700;color:#475569;";
@@ -2118,10 +1859,10 @@ function openBoxSizePanelModal(targetRowIdx = null) {
 
     const syncNoBgToggleActive = () => {
       const active = Boolean(noBgChk.checked);
-      noBgRow.style.background = active ? getSafeSoftBtnBg() : "transparent";
+      noBgRow.style.background = active ? SOFT_POPUP_BTN_BG : "transparent";
       noBgRow.style.borderRadius = "8px";
       noBgRow.style.padding = active ? "6px" : "4px 0 0 0";
-      noBgTxt.style.color = active ? getSafeSoftBtnText() : "#334155";
+      noBgTxt.style.color = active ? SOFT_POPUP_BTN_TEXT : "#334155";
       noBgTxt.style.fontWeight = active ? "800" : "700";
     };
 
@@ -2206,8 +1947,8 @@ function openBoxSizePanelModal(targetRowIdx = null) {
   resetBtn.style.cssText =
     "min-height:40px;padding:8px 10px;border-radius:10px;font-size:0.8rem;font-weight:700;cursor:pointer;flex-shrink:0;";
   resetBtn.onclick = () => {
-    sizes.miniBox = { ...fb.miniBox };
-    sizes.productBox = { ...fb.productBox };
+    sizes.miniBox = { ...FALLBACK_BOX_SIZES.miniBox };
+    sizes.productBox = { ...FALLBACK_BOX_SIZES.productBox };
     (data.sections || []).forEach((s) => {
       if (s) s.customBoxSizes = null;
     });
@@ -2215,7 +1956,7 @@ function openBoxSizePanelModal(targetRowIdx = null) {
     prodSec.syncAll();
     resetBoxItemsNameAndPrice(data);
     applyBoxSizePanelToDom(sizes);
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
     highlightBoxPreview(".mini-box", sizes.miniBox.width, sizes.miniBox.height, accentHex);
     highlightBoxPreview(".item-box", sizes.productBox.width, sizes.productBox.height, accentHex);
@@ -2229,7 +1970,7 @@ function openBoxSizePanelModal(targetRowIdx = null) {
     applyBoxSizePanelToDom(sizes);
     clearBoxPreviewHighlights();
     modal.remove();
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
   };
 
@@ -2282,9 +2023,9 @@ function makeToggleColorBox(titleText, enabledVal, colorVal, accentHex, onToggle
 
   const syncToggleHighlight = () => {
     const isChecked = Boolean(chk.checked);
-    box.style.borderColor = isChecked ? getSafeSoftBtnBorder() : "#e2e8f0";
-    box.style.background = isChecked ? getSafeSoftBtnBg() : "#f8fafc";
-    txt.style.color = isChecked ? getSafeSoftBtnText() : "#111827";
+    box.style.borderColor = isChecked ? SOFT_POPUP_BTN_BORDER : "#e2e8f0";
+    box.style.background = isChecked ? SOFT_POPUP_BTN_BG : "#f8fafc";
+    txt.style.color = isChecked ? SOFT_POPUP_BTN_TEXT : "#111827";
   };
 
   chk.onchange = () => {
@@ -2326,12 +2067,10 @@ function openCustomTextStylePopup(config) {
 
   const data = getWorkingStoreData();
   const accentHex = getEditorFixedColor();
-  const fontOptions = getSafeFontOptions();
-  const palette = getSafeStoreNamePalette();
 
   const isStore = config.targetType === "store";
   const isSection = config.targetType === "section";
-  const secObj = isSection || config.targetType === "item" ? data.sections?.[config.sIdx] : null;
+  const secObj = isSection || config.targetType === "item" ? data.sections[config.sIdx] : null;
   const itemObj = config.targetType === "item" ? secObj?.items?.find((i) => i.id === config.itemId) : null;
   const isItemBox = Boolean(itemObj && typeof config.sIdx === "number");
 
@@ -2347,7 +2086,7 @@ function openCustomTextStylePopup(config) {
     defaultSize = 30;
     minSize = 16;
     maxSize = 56;
-    defaultColor = palette[0];
+    defaultColor = STORE_NAME_COLORS[0];
     currentStyleSource = data.titleStyle || {
       fontFamily: data.titleFont,
       fontStyle: data.titleFontStyle,
@@ -2372,7 +2111,7 @@ function openCustomTextStylePopup(config) {
     return;
   }
 
-  const st = normalizeOwnerTextStyleSafe(currentStyleSource, {
+  const st = normalizeTextStyle(currentStyleSource, {
     fontSize: defaultSize,
     fontWeight: isStore ? 700 : 600,
     color: defaultColor
@@ -2380,7 +2119,7 @@ function openCustomTextStylePopup(config) {
   st.fontSize = Math.max(minSize, Math.min(maxSize, st.fontSize));
   st.borderWidth = getSafeThinBorderWidth(st.fontSize, st.borderWidth);
 
-  const boxDefaults = isItemBox ? getEffectiveBoxSizesSafe(data, config.sIdx) : null;
+  const boxDefaults = isItemBox ? getEffectiveBoxSizesForSection(data, config.sIdx) : null;
   const basePriceDefaults = isItemBox
     ? (config.sIdx === 0 ? boxDefaults.miniBox : boxDefaults.productBox)
     : null;
@@ -2477,7 +2216,7 @@ function openCustomTextStylePopup(config) {
     previewText.textContent = textInput.value.length > 0
       ? textInput.value
       : (isStore ? "Store Name" : isSection ? "Name" : "Item");
-    applyOwnerTextStyleSafe(previewText, st);
+    applyTextStyleToElement(previewText, st);
     previewText.style.lineHeight = "1.2";
     previewText.style.whiteSpace = "pre-line";
     previewText.style.overflow = "visible";
@@ -2493,7 +2232,7 @@ function openCustomTextStylePopup(config) {
 
   const nameSecHead = document.createElement("span");
   nameSecHead.textContent = "Name & Style";
-  nameSecHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${getSafeSoftBtnText()};`;
+  nameSecHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
 
   const textInput = document.createElement("textarea");
   textInput.rows = 2;
@@ -2603,7 +2342,7 @@ function openCustomTextStylePopup(config) {
   fontHeader.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
 
   const fontLbl = document.createElement("span");
-  fontLbl.textContent = `Font Style (${fontOptions.length})`;
+  fontLbl.textContent = "Font Style (100)";
   fontLbl.style.cssText = "font-size:0.84rem;font-weight:700;color:#111827;";
 
   const toggleFontListBtn = document.createElement("button");
@@ -2621,7 +2360,7 @@ function openCustomTextStylePopup(config) {
     "display:none;flex-direction:column;gap:4px;max-height:155px;overflow-y:auto;padding:6px;border:1px solid #e2e8f0;border-radius:10px;background:#ffffff;";
 
   const syncChooseFontBtnLabel = () => {
-    const matched = fontOptions.find(
+    const matched = STORE_FONT_OPTIONS.find(
       (o) =>
         o.value === st.fontFamily &&
         (o.italic ? "italic" : "normal") === st.fontStyle &&
@@ -2638,7 +2377,7 @@ function openCustomTextStylePopup(config) {
   };
 
   const fontItemControllers = [];
-  fontOptions.forEach((opt) => {
+  STORE_FONT_OPTIONS.forEach((opt) => {
     const itemBtn = document.createElement("button");
     itemBtn.type = "button";
     itemBtn.textContent = opt.label;
@@ -2663,7 +2402,7 @@ function openCustomTextStylePopup(config) {
 
   renderFontScrollList = () => {
     fontItemControllers.forEach((ctrl, idx) => {
-      const opt = fontOptions[idx];
+      const opt = STORE_FONT_OPTIONS[idx];
       const active =
         opt.value === st.fontFamily &&
         (opt.italic ? "italic" : "normal") === st.fontStyle &&
@@ -2781,7 +2520,7 @@ function openCustomTextStylePopup(config) {
 
     const photoTitle = document.createElement("span");
     photoTitle.textContent = "Photo";
-    photoTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${getSafeSoftBtnText()};`;
+    photoTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
 
     photoStatusBadge = document.createElement("span");
     photoStatusBadge.textContent = draftItemImg ? "Photo Set" : "No Photo";
@@ -2845,7 +2584,7 @@ function openCustomTextStylePopup(config) {
 
     const priceTopLbl = document.createElement("span");
     priceTopLbl.textContent = "Price & Size";
-    priceTopLbl.style.cssText = `font-size:0.86rem;font-weight:800;color:${getSafeSoftBtnText()};`;
+    priceTopLbl.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
 
     priceLiveBadge = document.createElement("span");
     priceLiveBadge.style.cssText = "display:inline-block;font-weight:700;line-height:1.1;";
@@ -2926,7 +2665,7 @@ function openCustomTextStylePopup(config) {
   resetBtn.style.cssText =
     "min-height:42px;padding:8px 12px;border-radius:10px;font-size:0.82rem;font-weight:700;cursor:pointer;";
   resetBtn.onclick = () => {
-    const freshStyle = normalizeOwnerTextStyleSafe(null, {
+    const freshStyle = normalizeTextStyle(null, {
       fontSize: defaultSize,
       fontWeight: isStore ? 700 : 600,
       color: defaultColor
@@ -2996,7 +2735,7 @@ function openCustomTextStylePopup(config) {
       data.titleSize = st.fontSize;
       data.titleColor = st.color;
       modal.remove();
-      refreshStoreHeaderSafe();
+      renderHeader();
       ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
       attachOwnerStoreEditHandlers();
     } else if (isSection && secObj) {
@@ -3008,7 +2747,7 @@ function openCustomTextStylePopup(config) {
         });
       }
       modal.remove();
-      refreshStoreSectionsSafe();
+      renderSections();
       attachOwnerStoreEditHandlers();
     } else if (itemObj) {
       itemObj.name = finalText;
@@ -3034,7 +2773,7 @@ function openCustomTextStylePopup(config) {
         });
       }
       modal.remove();
-      refreshStoreSectionsSafe();
+      renderSections();
       attachOwnerStoreEditHandlers();
     }
   };
@@ -3084,7 +2823,9 @@ let coverEditorEventsBound = false;
 let activeCropConfig = { frameW: 290, frameH: 140, outW: 1080, outH: 520 };
 
 function getBoxCropFrameDimensions(data, sIdx) {
-  const sizes = getEffectiveBoxSizesSafe(data, sIdx);
+  const sizes = typeof getEffectiveBoxSizesForSection === "function"
+    ? getEffectiveBoxSizesForSection(data, sIdx)
+    : normalizeBoxSizes(data && data.boxSizes);
   const cfg = sIdx === 0 ? sizes.miniBox : sizes.productBox;
   const maxW = 296;
   const maxH = 165;
@@ -3308,7 +3049,7 @@ function bindCoverEditorEvents() {
 }
 
 function reopenAfterPhotoEditor(slotInfo) {
-  if (!isOwnerEditActive() || !slotInfo) return;
+  if (!OWNER_EDIT_MODE || !slotInfo) return;
   if (slotInfo.reopenCoverModal) {
     openCoverManagerModal();
   } else if (slotInfo.reopenBoxEditModal) {
@@ -3503,7 +3244,7 @@ function ensureOwnerInlineFileInput() {
         data.coverSlots[slotIdx] = adjustedUrl;
         data.coverImg = data.coverSlots.find(Boolean) || adjustedUrl;
         syncCoverOnlyEditState();
-        if (wasFirstEmpty && typeof peekNextCoverHint === "function") {
+        if (wasFirstEmpty) {
           peekNextCoverHint();
         }
       });
@@ -3514,7 +3255,7 @@ function ensureOwnerInlineFileInput() {
         if (!croppedUrl) return;
         const workingData = getWorkingStoreData();
         const { sIdx, itemId } = slotInfo;
-        const item = workingData.sections?.[sIdx]?.items?.find((i) => i.id === itemId);
+        const item = workingData.sections[sIdx]?.items?.find((i) => i.id === itemId);
         if (item) {
           item.img = croppedUrl;
         }
@@ -3528,7 +3269,7 @@ function ensureOwnerInlineFileInput() {
 
 function addCoverInEditMode() {
   const data = getWorkingStoreData();
-  const maxAllowed = getSafeMaxCoverSlots();
+  const maxAllowed = MAX_COVER_SLOTS;
   if (!Array.isArray(data.coverSlots)) data.coverSlots = [""];
   if (data.coverSlots.length >= maxAllowed) {
     alert(`Cover limit reached (${maxAllowed} max).`);
@@ -3565,9 +3306,9 @@ function removeCoverSlotAt(slotIdx) {
 
 function addBoxToSection(sIdx) {
   const data = getWorkingStoreData();
-  const sec = data.sections?.[sIdx];
+  const sec = data.sections[sIdx];
   if (!sec) return;
-  const rowCap = sIdx === 0 ? getSafeMaxTopRowBoxes() : getSafeMaxIndexBoxes();
+  const rowCap = sIdx === 0 ? MAX_TOP_ROW_BOXES : MAX_INDEX_BOXES;
   const maxBoxes = Math.min(rowCap, Math.max(0, Number(data.indexBoxLimit ?? rowCap)));
   const currentCount = sec.items.length;
 
@@ -3587,26 +3328,25 @@ function addBoxToSection(sIdx) {
     nameStyle: null
   });
 
-  refreshStoreSectionsSafe();
+  renderSections();
   attachOwnerStoreEditHandlers();
 }
 
 function removeBoxFromSection(sIdx) {
   const data = getWorkingStoreData();
-  const sec = data.sections?.[sIdx];
+  const sec = data.sections[sIdx];
   if (!sec) return;
   const minBoxes = 1;
   if (sec.items.length <= minBoxes) return;
 
   sec.items.pop();
-  refreshStoreSectionsSafe();
+  renderSections();
   attachOwnerStoreEditHandlers();
 }
 
 function addBottomStoreRow() {
   const data = getWorkingStoreData();
-  const cap = getSafeMaxIndexBoxes();
-  const maxRows = Math.min(cap, Math.max(1, Number(data.indexBoxLimit ?? cap)));
+  const maxRows = Math.min(MAX_INDEX_BOXES, Math.max(1, Number(data.indexBoxLimit ?? MAX_INDEX_BOXES)));
   if (data.sections.length >= maxRows) {
     alert(`Row limit reached (${maxRows} max).`);
     return;
@@ -3644,7 +3384,7 @@ function addBottomStoreRow() {
     customAd: null
   });
 
-  refreshStoreSectionsSafe();
+  renderSections();
   attachOwnerStoreEditHandlers();
 }
 
@@ -3652,7 +3392,7 @@ function removeBottomStoreRow() {
   const data = getWorkingStoreData();
   if (data.sections.length <= 1) return;
   data.sections.pop();
-  refreshStoreSectionsSafe();
+  renderSections();
   attachOwnerStoreEditHandlers();
 }
 
@@ -3661,17 +3401,14 @@ function openPinModal() {
 }
 
 function goToStoreFromPin() {
-  setOwnerEditActiveFlag(false);
-  if (typeof draftStoreData !== "undefined") {
-    draftStoreData = null;
-  }
+  setOwnerEditMode(false);
+  draftStoreData = null;
   window.location.href = "index.html";
 }
 
 function verifyPin() {
-  const pinVal = document.getElementById("ownerPinInput")?.value.trim() || "";
-  if (pinVal === getSafeOwnerPin()) {
-    document.getElementById("pinModal")?.classList.remove("active");
+  if (document.getElementById("ownerPinInput").value.trim() === OWNER_PIN) {
+    document.getElementById("pinModal").classList.remove("active");
     const panel = document.getElementById("ownerPanel");
     if (panel) panel.classList.add("active");
     renderOwnerWorkspace();
@@ -3681,16 +3418,10 @@ function verifyPin() {
 }
 
 function lockOwnerPage() {
-  setOwnerEditActiveFlag(false);
-  if (typeof draftStoreData !== "undefined") {
-    draftStoreData = null;
-  }
+  setOwnerEditMode(false);
+  draftStoreData = null;
   pendingOwnerEditSlot = null;
-  if (typeof clearCoverSliderTimers === "function") {
-    clearCoverSliderTimers();
-  } else if (typeof coverAutoScrollTimer !== "undefined") {
-    clearInterval(coverAutoScrollTimer);
-  }
+  clearInterval(coverAutoScrollTimer);
 
   const panel = document.getElementById("ownerPanel");
   if (panel) panel.classList.remove("active");
@@ -3704,23 +3435,20 @@ function lockOwnerPage() {
 }
 
 function renderOwnerWorkspace() {
-  if (typeof updateLimitsBadge === "function") updateLimitsBadge();
-  if (typeof renderFolderGrid === "function") renderFolderGrid();
+  updateLimitsBadge();
+  renderFolderGrid();
   if (typeof selectOwnerFolder === "function") {
-    selectOwnerFolder(typeof activeFolderIdx !== "undefined" ? activeFolderIdx : 0);
+    selectOwnerFolder(activeFolderIdx || 0);
   }
 }
 
 function attachOwnerStoreEditHandlers() {
-  if (!isOwnerEditActive() || document.body.getAttribute("data-page") === "owner") return;
+  if (!OWNER_EDIT_MODE || document.body.getAttribute("data-page") === "owner") return;
 
   const data = getWorkingStoreData();
   removeOwnerStoreEditUI();
 
   const fixedEditorColor = getEditorFixedColor();
-  const softBg = getSafeSoftBtnBg();
-  const softFg = getSafeSoftBtnText();
-  const softBr = getSafeSoftBtnBorder();
 
   const bar = document.createElement("div");
   bar.id = "ownerLiveSaveBar";
@@ -3742,27 +3470,23 @@ function attachOwnerStoreEditHandlers() {
   saveBtn.type = "button";
   saveBtn.textContent = "Save";
   saveBtn.style.cssText =
-    `padding:6px 14px;border:none;border-radius:8px;background:#ffffff;color:${softFg};font-size:0.8rem;font-weight:800;cursor:pointer;`;
+    `padding:6px 14px;border:none;border-radius:8px;background:#ffffff;color:${SOFT_POPUP_BTN_TEXT};font-size:0.8rem;font-weight:800;cursor:pointer;`;
   saveBtn.onclick = () => {
-    if (typeof commitDraftStoreData === "function") {
-      commitDraftStoreData();
-    }
-    if (typeof storeData !== "undefined" && typeof draftStoreData !== "undefined") {
-      draftStoreData = JSON.parse(JSON.stringify(storeData));
-    }
+    commitDraftStoreData();
+    draftStoreData = JSON.parse(JSON.stringify(storeData));
     if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
-      const dbCfg = typeof getServiceConfig === "function" ? getServiceConfig("dataStorage").config : null;
+      const dbCfg = getServiceConfig("dataStorage").config;
       void dbCfg;
     }
     if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = typeof getServiceConfig === "function" ? getServiceConfig("liveService").config : null;
+      const liveCfg = getServiceConfig("liveService").config;
       void liveCfg;
     }
-    refreshStoreHeaderSafe();
+    renderHeader();
     ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
-    refreshStoreSectionsSafe();
+    renderSections();
     attachOwnerStoreEditHandlers();
-    applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(safeGetStoreDataRef()));
+    applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(storeData));
     showBottomSavedPopup("Saved Successfully");
   };
 
@@ -3772,10 +3496,8 @@ function attachOwnerStoreEditHandlers() {
   backBtn.style.cssText =
     "padding:6px 10px;border:1px solid rgba(255,255,255,0.65);border-radius:8px;background:rgba(255,255,255,0.12);color:#ffffff;font-size:0.78rem;font-weight:700;cursor:pointer;";
   backBtn.onclick = () => {
-    setOwnerEditActiveFlag(false);
-    if (typeof draftStoreData !== "undefined") {
-      draftStoreData = null;
-    }
+    setOwnerEditMode(false);
+    draftStoreData = null;
     removeOwnerStoreEditUI();
     window.location.href = "index.html";
   };
@@ -3793,7 +3515,7 @@ function attachOwnerStoreEditHandlers() {
     btn.type = "button";
     btn.textContent = label;
     btn.style.cssText = isHighlighted
-      ? `padding:5px 10px;border:1px solid #ffffff;border-radius:8px;background:#ffffff;color:${softFg};font-size:0.76rem;font-weight:800;cursor:pointer;`
+      ? `padding:5px 10px;border:1px solid #ffffff;border-radius:8px;background:#ffffff;color:${SOFT_POPUP_BTN_TEXT};font-size:0.76rem;font-weight:800;cursor:pointer;`
       : "padding:5px 10px;border:1px solid rgba(255,255,255,0.55);border-radius:8px;background:rgba(255,255,255,0.16);color:#ffffff;font-size:0.76rem;font-weight:700;cursor:pointer;";
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -3816,7 +3538,7 @@ function attachOwnerStoreEditHandlers() {
         (data.sections || []).forEach((s) => {
           s.barHidden = targetHide;
         });
-        refreshStoreSectionsSafe();
+        renderSections();
         attachOwnerStoreEditHandlers();
       },
       allStripsHidden
@@ -3836,7 +3558,7 @@ function attachOwnerStoreEditHandlers() {
 
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
   sectionEls.forEach((secEl, sIdx) => {
-    const sec = data.sections?.[sIdx];
+    const sec = data.sections[sIdx];
     if (!sec) return;
     secEl.style.overflow = "visible";
 
@@ -3880,7 +3602,7 @@ function attachOwnerStoreEditHandlers() {
       hideStripBtn.onclick = (e) => {
         e.stopPropagation();
         sec.barHidden = true;
-        refreshStoreSectionsSafe();
+        renderSections();
         attachOwnerStoreEditHandlers();
       };
 
@@ -3898,12 +3620,12 @@ function attachOwnerStoreEditHandlers() {
       addStripBtn.type = "button";
       addStripBtn.textContent = `+ Strip ${sIdx + 1}`;
       addStripBtn.style.cssText =
-        `padding:4px 10px;border:1px solid ${softBr};border-radius:8px;background:${softBg};color:${softFg};font-size:0.75rem;font-weight:700;cursor:pointer;`;
+        `padding:4px 10px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:8px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.75rem;font-weight:700;cursor:pointer;`;
       addStripBtn.onclick = (e) => {
         e.stopPropagation();
         sec.barHidden = false;
         sec.customAd = null;
-        refreshStoreSectionsSafe();
+        renderSections();
         attachOwnerStoreEditHandlers();
       };
 
@@ -3922,7 +3644,7 @@ function attachOwnerStoreEditHandlers() {
       secEl.prepend(restoreBarRow);
     }
 
-    const topRowLimit = Math.min(getSafeMaxTopRowBoxes(), Math.max(0, Number(data.indexBoxLimit ?? getSafeMaxTopRowBoxes())));
+    const topRowLimit = Math.min(MAX_TOP_ROW_BOXES, Math.max(0, Number(data.indexBoxLimit ?? MAX_TOP_ROW_BOXES)));
     const cards = secEl.querySelectorAll(".mini-box:not(.user-photo-only-box), .item-box");
     cards.forEach((card, idx) => {
       const item = sIdx === 0 ? sec.items.slice(0, topRowLimit)[idx] : sec.items[idx];
@@ -3936,7 +3658,7 @@ function attachOwnerStoreEditHandlers() {
       editBtn.textContent = "Edit";
       editBtn.title = "Edit Name, Photo & Price";
       editBtn.style.cssText =
-        `position:absolute;top:6px;right:6px;z-index:4;padding:2px 7px;border:1px solid ${softBr};border-radius:5px;background:${softBg};color:${softFg};font-size:0.68rem;font-weight:700;cursor:pointer;`;
+        `position:absolute;top:6px;right:6px;z-index:4;padding:2px 7px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:5px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.68rem;font-weight:700;cursor:pointer;`;
       editBtn.onclick = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -3961,7 +3683,7 @@ function attachOwnerStoreEditHandlers() {
       rowBoxSizeBtn.type = "button";
       rowBoxSizeBtn.textContent = `Row ${sIdx + 1} Box Size`;
       rowBoxSizeBtn.style.cssText =
-        `padding:4px 10px;border:1px solid ${softBr};border-radius:8px;background:${softBg};color:${softFg};font-size:0.74rem;font-weight:800;cursor:pointer;`;
+        `padding:4px 10px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:8px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.74rem;font-weight:800;cursor:pointer;`;
       rowBoxSizeBtn.onclick = (e) => {
         e.stopPropagation();
         openBoxSizePanelModal(sIdx);
@@ -4006,7 +3728,7 @@ function attachOwnerStoreEditHandlers() {
     addRowBtn.className = "owner-inline-edit-btn";
     addRowBtn.textContent = "+ Add Row";
     addRowBtn.style.cssText =
-      `flex:1;padding:10px 14px;border:1px solid ${softBr};border-radius:12px;background:${softBg};color:${softFg};font-size:0.86rem;font-weight:700;cursor:pointer;`;
+      `flex:1;padding:10px 14px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:12px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.86rem;font-weight:700;cursor:pointer;`;
     addRowBtn.onclick = () => addBottomStoreRow();
 
     const remRowBtn = document.createElement("button");
@@ -4090,12 +3812,10 @@ function attachOwnerStoreEditHandlers() {
   });
 })();
 
-if (document.body.getAttribute("data-page") === "store" && isOwnerEditActive()) {
-  if (typeof draftStoreData !== "undefined" && !draftStoreData && typeof initDraftStoreData === "function") {
-    initDraftStoreData();
-  }
-  refreshStoreHeaderSafe();
-  refreshStoreSectionsSafe();
+if (document.body.getAttribute("data-page") === "store" && OWNER_EDIT_MODE) {
+  if (!draftStoreData) initDraftStoreData();
+  renderHeader();
+  renderSections();
   attachOwnerStoreEditHandlers();
   applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(safeGetStoreDataRef()));
 }
