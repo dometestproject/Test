@@ -1,4 +1,4 @@
-function clampNum(val, min, max, fallback) {
+Function clampNum(val, min, max, fallback) {
   const n = Number(val);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.round(n)));
@@ -189,7 +189,7 @@ function formatIndianPhoneWithPrefix(rawPhone) {
 }
 
 function formatItemPriceDisplay(item) {
-  if (!item) return "₹0";
+  if (!item) return "$0";
   if (item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== "") {
     const raw = String(item.priceText).trim();
     return raw.startsWith("$") || raw.startsWith("₹") ? raw : `₹${raw}`;
