@@ -779,11 +779,20 @@ function renderHeader() {
 }
 
 function renderCustomAdSlotElement(adCfg) {
-  if (!adCfg || (!adCfg.code && !adCfg.label)) return null;
+  const googleAdState = typeof getServiceConfig === "function"
+    ? getServiceConfig("googleAd")
+    : { active: false, config: {} };
+  const otherAdState = typeof getServiceConfig === "function"
+    ? getServiceConfig("otherAd")
+    : { active: false, config: {} };
 
-  const wVal = String(adCfg.width || "100%").trim();
-  const hVal = String(adCfg.height || "64px").trim();
-  const moveMode = adCfg.moveMode || "static";
+  if (!googleAdState.active && !otherAdState.active && (!adCfg || (!adCfg.code && !adCfg.label))) {
+    return null;
+  }
+
+  const wVal = String((adCfg && adCfg.width) || "100%").trim();
+  const hVal = String((adCfg && adCfg.height) || "64px").trim();
+  const moveMode = (adCfg && adCfg.moveMode) || "static";
 
   const outerBox = document.createElement("div");
   outerBox.className = "owner-custom-ad-slot";
@@ -801,29 +810,43 @@ function renderCustomAdSlotElement(adCfg) {
     innerMover.style.whiteSpace = "nowrap";
   }
 
-  const rawCode = String(adCfg.code || "").trim();
-  if (/^https?:\/\//i.test(rawCode) && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawCode)) {
-    const img = document.createElement("img");
-    img.src = rawCode;
-    img.alt = adCfg.label || "Ad";
-    img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;display:block;";
-    innerMover.appendChild(img);
-  } else if (rawCode) {
-    const htmlHolder = document.createElement("div");
-    htmlHolder.style.cssText = "width:100%;height:100%;display:flex;align-items:center;justify-content:center;";
-    htmlHolder.innerHTML = rawCode;
-    htmlHolder.querySelectorAll("script").forEach((oldScript) => {
-      const s = document.createElement("script");
-      Array.from(oldScript.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
-      s.textContent = oldScript.textContent || "";
-      oldScript.replaceWith(s);
-    });
-    innerMover.appendChild(htmlHolder);
-  } else {
+  if (googleAdState.active) {
+    void googleAdState;
     const badge = document.createElement("span");
-    badge.textContent = adCfg.label || "Ad";
+    badge.textContent = (adCfg && adCfg.label) || "Google Ad";
     badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
     innerMover.appendChild(badge);
+  } else if (otherAdState.active) {
+    void otherAdState;
+    const badge = document.createElement("span");
+    badge.textContent = (adCfg && adCfg.label) || "Ad";
+    badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
+    innerMover.appendChild(badge);
+  } else {
+    const rawCode = String((adCfg && adCfg.code) || "").trim();
+    if (/^https?:\/\//i.test(rawCode) && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawCode)) {
+      const img = document.createElement("img");
+      img.src = rawCode;
+      img.alt = (adCfg && adCfg.label) || "Ad";
+      img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;display:block;";
+      innerMover.appendChild(img);
+    } else if (rawCode) {
+      const htmlHolder = document.createElement("div");
+      htmlHolder.style.cssText = "width:100%;height:100%;display:flex;align-items:center;justify-content:center;";
+      htmlHolder.innerHTML = rawCode;
+      htmlHolder.querySelectorAll("script").forEach((oldScript) => {
+        const s = document.createElement("script");
+        Array.from(oldScript.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+        s.textContent = oldScript.textContent || "";
+        oldScript.replaceWith(s);
+      });
+      innerMover.appendChild(htmlHolder);
+    } else {
+      const badge = document.createElement("span");
+      badge.textContent = (adCfg && adCfg.label) || "Ad";
+      badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
+      innerMover.appendChild(badge);
+    }
   }
 
   outerBox.appendChild(innerMover);
