@@ -289,5 +289,15 @@
   <script src="ui-modals.js"></script>
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
+  <script>
+    window.addEventListener("error", function (e) {
+      var box = document.getElementById("sectionsContainer");
+      if (box) {
+        box.innerHTML = "<pre style='color:#b91c1c;background:#fff5f5;padding:12px;border:1px solid #fecaca;border-radius:8px;white-space:pre-wrap;font-size:12px;'>" +
+          (e.message || "Error") + "\nFile: " + (e.filename || "") + "\nLine: " + (e.lineno || "") +
+          "</pre>";
+      }
+    });
+  </script>
 </body>
 </html>
