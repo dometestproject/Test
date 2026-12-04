@@ -2,6 +2,25 @@ console.log("OWNER_EDIT_COMPLETE_V101");
 
 let pendingOwnerEditSlot = null;
 
+function ensureCoverTitleAtBottom(coverWrap) {
+  if (!coverWrap) return;
+  const overlayEl = typeof ensureCoverStoreTitleElements === "function"
+    ? ensureCoverStoreTitleElements(coverWrap).overlayEl
+    : coverWrap.querySelector(".cover-overlay");
+  const titleEl = document.getElementById("storeTitle");
+  if (!overlayEl || !titleEl) return;
+
+  overlayEl.style.setProperty("z-index", "22", "important");
+  overlayEl.style.setProperty("display", "inline-flex", "important");
+
+  if (typeof applyTitlePositionStyle === "function") {
+    applyTitlePositionStyle();
+  }
+  if (typeof enableStoreNameDragOnCover === "function") {
+    enableStoreNameDragOnCover(coverWrap, overlayEl);
+  }
+}
+
 function safeGetStoreDataRef() {
   try {
     if (typeof draftStoreData !== "undefined" && draftStoreData && typeof draftStoreData === "object") {
@@ -389,15 +408,7 @@ function syncCoverOnlyEditState() {
   if (coverWrap) {
     coverWrap.style.position = "relative";
     coverWrap.style.overflow = "hidden";
-    const overlayEl = typeof ensureCoverStoreTitleElements === "function"
-      ? ensureCoverStoreTitleElements(coverWrap).overlayEl
-      : coverWrap.querySelector(".cover-overlay");
-    const titleEl = document.getElementById("storeTitle");
-    if (overlayEl && titleEl) {
-      overlayEl.style.setProperty("z-index", "22", "important");
-      overlayEl.style.setProperty("display", "inline-flex", "important");
-      enableStoreNameDragOnCover(coverWrap, overlayEl);
-    }
+    ensureCoverTitleAtBottom(coverWrap);
   }
 }
 
@@ -2725,6 +2736,7 @@ function openCustomTextStylePopup(config) {
       data.titleColor = st.color;
       modal.remove();
       renderHeader();
+      ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
       attachOwnerStoreEditHandlers();
     } else if (isSection && secObj) {
       secObj.title = finalText;
@@ -3471,6 +3483,7 @@ function attachOwnerStoreEditHandlers() {
       void liveCfg;
     }
     renderHeader();
+    ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
     renderSections();
     attachOwnerStoreEditHandlers();
     applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(storeData));
@@ -3540,16 +3553,7 @@ function attachOwnerStoreEditHandlers() {
   if (coverWrap) {
     coverWrap.style.position = "relative";
     coverWrap.style.overflow = "hidden";
-
-    const overlayEl = typeof ensureCoverStoreTitleElements === "function"
-      ? ensureCoverStoreTitleElements(coverWrap).overlayEl
-      : coverWrap.querySelector(".cover-overlay");
-    const titleEl = document.getElementById("storeTitle");
-    if (overlayEl && titleEl) {
-      overlayEl.style.setProperty("z-index", "22", "important");
-      overlayEl.style.setProperty("display", "inline-flex", "important");
-      enableStoreNameDragOnCover(coverWrap, overlayEl);
-    }
+    ensureCoverTitleAtBottom(coverWrap);
   }
 
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
