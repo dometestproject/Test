@@ -20,13 +20,9 @@ function closeExpandLimitsModal() {
 }
 
 function saveExpandLimits() {
-  const rawOwner = parseInt(document.getElementById("ownerBoxLimitInput").value, 10);
-  const rawIndex = parseInt(document.getElementById("indexBoxLimitInput").value, 10);
-  const rawCover = parseInt(document.getElementById("coverSlotsLimitInput").value, 10);
-
-  const ownerLim = Math.min(MAX_OWNER_BOXES, Math.max(1, Number.isNaN(rawOwner) ? MAX_OWNER_BOXES : rawOwner));
-  const indexLim = Math.min(MAX_INDEX_BOXES, Math.max(0, Number.isNaN(rawIndex) ? MAX_INDEX_BOXES : rawIndex));
-  const coverLim = Math.min(MAX_COVER_SLOTS, Math.max(1, Number.isNaN(rawCover) ? 1 : rawCover));
+  const ownerLim = Math.min(MAX_OWNER_BOXES, Math.max(1, parseInt(document.getElementById("ownerBoxLimitInput").value, 10) || MAX_OWNER_BOXES));
+  const indexLim = Math.min(MAX_INDEX_BOXES, Math.max(0, parseInt(document.getElementById("indexBoxLimitInput").value, 10) || MAX_INDEX_BOXES));
+  const coverLim = Math.min(MAX_COVER_SLOTS, Math.max(1, parseInt(document.getElementById("coverSlotsLimitInput").value, 10) || 1));
 
   storeData.ownerBoxLimit = ownerLim;
   storeData.indexBoxLimit = indexLim;
@@ -81,7 +77,6 @@ function renderFolderGrid() {
 
 function renameFolderAt(idx) {
   const folder = storeData.ownerFolders[idx];
-  if (!folder) return;
   const current = folder.name || "";
   const next = prompt("Enter Name:", current);
   if (next !== null) {
