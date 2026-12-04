@@ -1,165 +1,6 @@
 let OWNER_EDIT_MODE = new URLSearchParams(window.location.search).get("ownerEdit") === "1";
 window.OWNER_EDIT_MODE = OWNER_EDIT_MODE;
 
-let coverAutoScrollTimer = null;
-let coverSlideResetTimer = null;
-
-function safeClamp(val, min, max, fallback) {
-  if (typeof clampNum === "function") return clampNum(val, min, max, fallback);
-  const n = Number(val);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-function safeHex(val, fallback) {
-  if (typeof normalizeHexColor === "function") return normalizeHexColor(val, fallback);
-  if (typeof val === "string" && /^#[0-9a-fA-F]{6}$/.test(val.trim())) return val.trim();
-  return fallback;
-}
-
-function safeNormalizeTextStyle(rawStyle, defaults = {}) {
-  if (typeof normalizeTextStyle === "function") {
-    return normalizeTextStyle(rawStyle, defaults);
-  }
-  return {
-    fontFamily: defaults.fontFamily || "sans-serif",
-    fontStyle: defaults.fontStyle || "normal",
-    fontSize: Number(defaults.fontSize) || 16,
-    fontWeight: defaults.fontWeight || 700,
-    letterSpacing: 0,
-    textTransform: "none",
-    color: defaults.color || "#111827",
-    borderEnabled: false,
-    borderWidth: 0,
-    borderColor: "#000000",
-    glowEnabled: false,
-    glowSize: 0,
-    glowColor: "#ffffff",
-    bgEnabled: false,
-    bgColor: "#ffffff",
-    bgOpacity: 1,
-    bgRadius: 0
-  };
-}
-
-function safeNormalizeBoxSizes(rawSizes) {
-  if (typeof normalizeBoxSizes === "function") {
-    return normalizeBoxSizes(rawSizes);
-  }
-  const src = rawSizes && typeof rawSizes === "object" ? rawSizes : {};
-  const m = src.miniBox && typeof src.miniBox === "object" ? src.miniBox : {};
-  const p = src.productBox && typeof src.productBox === "object" ? src.productBox : {};
-  return {
-    miniBox: {
-      width: Number(m.width) || 96,
-      height: Number(m.height) || 128,
-      imgHeight: Number(m.imgHeight) || 76,
-      fontSize: Number(m.fontSize) || 12,
-      priceFontSize: Number(m.priceFontSize) || 12,
-      priceColor: safeHex(m.priceColor, "#111827"),
-      bgColor: safeHex(m.bgColor, "#ffffff"),
-      textBgTransparent: Boolean(m.textBgTransparent)
-    },
-    productBox: {
-      width: Number(p.width) || 132,
-      height: Number(p.height) || 176,
-      imgHeight: Number(p.imgHeight) || 108,
-      fontSize: Number(p.fontSize) || 13,
-      priceFontSize: Number(p.priceFontSize) || 13,
-      priceColor: safeHex(p.priceColor, "#111827"),
-      bgColor: safeHex(p.bgColor, "#ffffff"),
-      textBgTransparent: Boolean(p.textBgTransparent)
-    }
-  };
-}
-
-function safeFormatPrice(item) {
-  if (typeof formatItemPriceDisplay === "function") {
-    return formatItemPriceDisplay(item);
-  }
-  if (!item) return "₹0";
-  if (item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== "") {
-    return String(item.priceText);
-  }
-  const p = Number(item.price || 0);
-  return `₹${Number.isFinite(p) ? p : 0}`;
-}
-
-function safeFormatAvatar(photo) {
-  if (typeof formatAvatarForStoreBox === "function") {
-    return formatAvatarForStoreBox(photo);
-  }
-  return photo || "";
-}
-
-function getMaxIndexBoxesSafe() {
-  return typeof MAX_INDEX_BOXES !== "undefined" ? Number(MAX_INDEX_BOXES) : 20;
-}
-
-function getMaxTopRowBoxesSafe() {
-  return typeof MAX_TOP_ROW_BOXES !== "undefined" ? Number(MAX_TOP_ROW_BOXES) : 5;
-}
-
-function getUserVisibleBeforeProfileSafe() {
-  return typeof USER_VISIBLE_ITEMS_BEFORE_PROFILE !== "undefined" ? Number(USER_VISIBLE_ITEMS_BEFORE_PROFILE) : 3;
-}
-
-function startCoverAutoScroll(track, slideCount) {
-  clearInterval(coverAutoScrollTimer);
-  clearTimeout(coverSlideResetTimer);
-  coverSlideResetTimer = null;
-
-  if (OWNER_EDIT_MODE || !track || slideCount <= 1) {
-    if (track) track.scrollLeft = 0;
-    return;
-  }
-
-  coverAutoScrollTimer = setInterval(() => {
-    if (!document.body.contains(track)) {
-      clearInterval(coverAutoScrollTimer);
-      clearTimeout(coverSlideResetTimer);
-      return;
-    }
-
-    const slideWidth = track.clientWidth;
-    if (!slideWidth) return;
-
-    const currentIdx = Math.round(track.scrollLeft / slideWidth);
-    const nextIdx = currentIdx + 1;
-
-    track.style.scrollBehavior = "smooth";
-    track.scrollTo({
-      left: nextIdx * slideWidth,
-      behavior: "smooth"
-    });
-
-    if (nextIdx >= slideCount) {
-      clearTimeout(coverSlideResetTimer);
-      coverSlideResetTimer = setTimeout(() => {
-        if (!document.body.contains(track)) return;
-        track.style.scrollBehavior = "auto";
-        track.scrollLeft = 0;
-        track.style.scrollBehavior = "smooth";
-      }, 550);
-    }
-  }, 3000);
-}
-
-function peekNextCoverHint() {
-  clearTimeout(coverSlideResetTimer);
-  const track = document.getElementById("coverSliderTrack");
-  if (!track || OWNER_EDIT_MODE) return;
-  const peekAmount = Math.min(80, Math.round(track.clientWidth * 0.22));
-  if (peekAmount <= 0) return;
-
-  track.scrollTo({ left: peekAmount, behavior: "smooth" });
-  coverSlideResetTimer = setTimeout(() => {
-    if (document.body.contains(track)) {
-      track.scrollTo({ left: 0, behavior: "smooth" });
-    }
-  }, 650);
-}
-
 function setOwnerEditMode(active) {
   OWNER_EDIT_MODE = Boolean(active);
   window.OWNER_EDIT_MODE = OWNER_EDIT_MODE;
@@ -177,14 +18,14 @@ function getSectionTitleForView(rawTitle, index) {
 
 function applyTextStyleToElement(el, rawStyle, defaults = {}) {
   if (!el) return;
-  const st = safeNormalizeTextStyle(rawStyle, defaults);
+  const st = normalizeTextStyle(rawStyle, defaults);
 
   el.style.fontFamily = st.fontFamily;
   el.style.fontStyle = st.fontStyle;
   el.style.fontSize = `${st.fontSize}px`;
   el.style.fontWeight = String(st.fontWeight);
-  el.style.letterSpacing = `${st.letterSpacing || 0}px`;
-  el.style.textTransform = st.textTransform || "none";
+  el.style.letterSpacing = `${st.letterSpacing}px`;
+  el.style.textTransform = st.textTransform;
   el.style.color = st.color;
 
   const hasExplicitLineBreak = String(el.textContent || "").includes("\n");
@@ -195,10 +36,8 @@ function applyTextStyleToElement(el, rawStyle, defaults = {}) {
   el.style.setProperty("text-overflow", "clip", "important");
 
   if (st.borderEnabled) {
-    const clearWidth = typeof getSafeThinBorderWidth === "function"
-      ? getSafeThinBorderWidth(st.fontSize, st.borderWidth)
-      : Math.max(1, Math.min(2, Number(st.borderWidth) || 1));
-    el.style.webkitTextStroke = `${clearWidth}px ${st.borderColor || "#000000"}`;
+    const clearWidth = getSafeThinBorderWidth(st.fontSize, st.borderWidth);
+    el.style.webkitTextStroke = `${clearWidth}px ${st.borderColor}`;
     el.style.setProperty("paint-order", "stroke fill");
   } else {
     el.style.webkitTextStroke = "0px transparent";
@@ -206,19 +45,16 @@ function applyTextStyleToElement(el, rawStyle, defaults = {}) {
   }
 
   if (st.glowEnabled) {
-    const gSize = Math.max(2, Number(st.glowSize) || 4);
-    el.style.textShadow = `0 0 ${Math.round(gSize * 0.45)}px ${st.glowColor || "#ffffff"}, 0 0 ${gSize}px ${st.glowColor || "#ffffff"}`;
+    const gSize = Math.max(2, st.glowSize);
+    el.style.textShadow = `0 0 ${Math.round(gSize * 0.45)}px ${st.glowColor}, 0 0 ${gSize}px ${st.glowColor}`;
   } else {
     el.style.textShadow = "none";
   }
 
   if (st.bgEnabled) {
-    const bgCol = typeof hexToRgba === "function"
-      ? hexToRgba(st.bgColor || "#ffffff", st.bgOpacity ?? 1)
-      : (st.bgColor || "transparent");
-    el.style.background = bgCol;
+    el.style.background = hexToRgba(st.bgColor, st.bgOpacity);
     el.style.padding = "3px 8px";
-    el.style.borderRadius = `${Number(st.bgRadius) || 0}px`;
+    el.style.borderRadius = `${st.bgRadius}px`;
     el.style.boxDecorationBreak = "clone";
     el.style.webkitBoxDecorationBreak = "clone";
   } else {
@@ -229,8 +65,7 @@ function applyTextStyleToElement(el, rawStyle, defaults = {}) {
 }
 
 function imgMarkup(src, altText, isMini = false) {
-  const working = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  const sizes = safeNormalizeBoxSizes(working && working.boxSizes);
+  const sizes = normalizeBoxSizes(getWorkingStoreData().boxSizes);
   const h = isMini ? sizes.miniBox.imgHeight : sizes.productBox.imgHeight;
   const kind = isMini ? "mini" : "product";
   const radius = isMini
@@ -243,14 +78,14 @@ function imgMarkup(src, altText, isMini = false) {
 }
 
 function getEffectiveBoxSizesForSection(data, sIdx) {
-  const globalSizes = safeNormalizeBoxSizes(data && data.boxSizes);
+  const globalSizes = normalizeBoxSizes(data && data.boxSizes);
   const sec = data && Array.isArray(data.sections) ? data.sections[sIdx] : null;
   if (!sec || !sec.customBoxSizes || typeof sec.customBoxSizes !== "object") {
     return globalSizes;
   }
   const cMini = sec.customBoxSizes.miniBox || {};
   const cProd = sec.customBoxSizes.productBox || {};
-  return safeNormalizeBoxSizes({
+  return normalizeBoxSizes({
     miniBox: { ...globalSizes.miniBox, ...cMini },
     productBox: { ...globalSizes.productBox, ...cProd }
   });
@@ -356,7 +191,7 @@ function applyPriceVisualStyle(priceEl, item, defaultBoxPriceStyle) {
     ? Number(item.priceFontSize)
     : defaultBoxPriceStyle.priceFontSize;
   const customColor = item && item.priceColor
-    ? safeHex(item.priceColor, defaultBoxPriceStyle.priceColor)
+    ? normalizeHexColor(item.priceColor, defaultBoxPriceStyle.priceColor)
     : defaultBoxPriceStyle.priceColor;
 
   priceEl.style.setProperty("font-size", `${customSize}px`, "important");
@@ -371,7 +206,6 @@ function applyPriceVisualStyle(priceEl, item, defaultBoxPriceStyle) {
 }
 
 function getActiveThemeColor(data) {
-  const fallbackTheme = typeof DEFAULT_THEME_COLOR !== "undefined" ? DEFAULT_THEME_COLOR : "#0f172a";
   if (data && typeof data.themeColor === "string" && /^#[0-9a-fA-F]{6}$/.test(data.themeColor.trim())) {
     return data.themeColor.trim();
   }
@@ -379,17 +213,17 @@ function getActiveThemeColor(data) {
   if (/^#[0-9a-fA-F]{6}$/.test(cssVar)) {
     return cssVar;
   }
-  return fallbackTheme;
+  return DEFAULT_THEME_COLOR;
 }
 
 function applyStripBarStyle(stripEl, sec) {
   if (!stripEl) return;
 
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
+  const data = getWorkingStoreData();
   const edgeColor = getActiveThemeColor(data);
-  const topCol = sec && sec.barGradTop ? safeHex(sec.barGradTop, "") : "";
-  const botCol = sec && sec.barGradBottom ? safeHex(sec.barGradBottom, "") : "";
-  const customBg = sec && sec.barBgColor ? safeHex(sec.barBgColor, "") : "";
+  const topCol = sec && sec.barGradTop ? normalizeHexColor(sec.barGradTop, "") : "";
+  const botCol = sec && sec.barGradBottom ? normalizeHexColor(sec.barGradBottom, "") : "";
+  const customBg = sec && sec.barBgColor ? normalizeHexColor(sec.barBgColor, "") : "";
 
   const innerFillBg = (topCol && botCol)
     ? `linear-gradient(to bottom, ${topCol} 0%, ${botCol} 100%)`
@@ -399,7 +233,7 @@ function applyStripBarStyle(stripEl, sec) {
   stripEl.style.setProperty("background-color", topCol || customBg || "transparent", "important");
 
   if (sec && Number.isFinite(Number(sec.barHeight)) && Number(sec.barHeight) > 0) {
-    const h = safeClamp(sec.barHeight, 24, 80, 36);
+    const h = clampNum(sec.barHeight, 24, 80, 36);
     stripEl.style.setProperty("min-height", `${h}px`, "important");
     stripEl.style.setProperty("height", `${h}px`, "important");
   }
@@ -415,10 +249,10 @@ function applyStripBarStyle(stripEl, sec) {
   });
 
   const sp = sec && sec.barSpacing && typeof sec.barSpacing === "object" ? sec.barSpacing : null;
-  const padTop = sp && Number.isFinite(Number(sp.top)) ? safeClamp(sp.top, 0, 30, 6) : null;
-  const padBot = sp && Number.isFinite(Number(sp.bottom)) ? safeClamp(sp.bottom, 0, 30, 6) : null;
-  const padLeft = sp && Number.isFinite(Number(sp.left)) ? safeClamp(sp.left, 0, 36, 12) : null;
-  const padRight = sp && Number.isFinite(Number(sp.right)) ? safeClamp(sp.right, 0, 36, 12) : null;
+  const padTop = sp && Number.isFinite(Number(sp.top)) ? clampNum(sp.top, 0, 30, 6) : null;
+  const padBot = sp && Number.isFinite(Number(sp.bottom)) ? clampNum(sp.bottom, 0, 30, 6) : null;
+  const padLeft = sp && Number.isFinite(Number(sp.left)) ? clampNum(sp.left, 0, 36, 12) : null;
+  const padRight = sp && Number.isFinite(Number(sp.right)) ? clampNum(sp.right, 0, 36, 12) : null;
 
   if (padTop !== null) stripEl.style.setProperty("padding-top", `${padTop}px`, "important");
   if (padBot !== null) stripEl.style.setProperty("padding-bottom", `${padBot}px`, "important");
@@ -429,7 +263,7 @@ function applyStripBarStyle(stripEl, sec) {
   const shapeMode = (sec && sec.barShape) || "default";
 
   if (shapeMode === "square") {
-    const sz = safeClamp(
+    const sz = clampNum(
       (sec && sec.barShapeSizes && sec.barShapeSizes.square) ?? (sec && sec.barShapeSize) ?? 16,
       8,
       36,
@@ -524,7 +358,7 @@ function applyStripBarStyle(stripEl, sec) {
 }
 
 function syncStripBarCornerDesign() {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
+  const data = getWorkingStoreData();
   const stripEls = document.querySelectorAll("#sectionsContainer .strip-bar");
   if (stripEls.length > 0) {
     stripEls.forEach((stripEl, idx) => {
@@ -539,7 +373,7 @@ function syncStripBarCornerDesign() {
 }
 
 function applyInnerBoxColor(boxEl, innerSelector, boxCfg) {
-  const safeColor = safeHex(boxCfg && boxCfg.bgColor, "#ffffff");
+  const safeColor = normalizeHexColor(boxCfg && boxCfg.bgColor, "#ffffff");
   const isNoBg = Boolean(boxCfg && boxCfg.textBgTransparent);
   const innerEl = boxEl.querySelector(innerSelector);
 
@@ -579,17 +413,17 @@ function applyInnerBoxColor(boxEl, innerSelector, boxCfg) {
 }
 
 function applyBoxSizeStyles() {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  const baseSizes = safeNormalizeBoxSizes(data && data.boxSizes);
-  if (data) data.boxSizes = baseSizes;
+  const data = getWorkingStoreData();
+  const baseSizes = normalizeBoxSizes(data.boxSizes);
+  data.boxSizes = baseSizes;
 
   const anyMiniNoBg = Boolean(
     baseSizes.miniBox.textBgTransparent ||
-    ((data && data.sections) || []).some((s) => s && s.customBoxSizes && s.customBoxSizes.miniBox && s.customBoxSizes.miniBox.textBgTransparent)
+    (data.sections || []).some((s) => s && s.customBoxSizes && s.customBoxSizes.miniBox && s.customBoxSizes.miniBox.textBgTransparent)
   );
   const anyProdNoBg = Boolean(
     baseSizes.productBox.textBgTransparent ||
-    ((data && data.sections) || []).some((s) => s && s.customBoxSizes && s.customBoxSizes.productBox && s.customBoxSizes.productBox.textBgTransparent)
+    (data.sections || []).some((s) => s && s.customBoxSizes && s.customBoxSizes.productBox && s.customBoxSizes.productBox.textBgTransparent)
   );
   syncNoBgCleanStyleTag(anyMiniNoBg, anyProdNoBg);
 
@@ -612,7 +446,7 @@ function applyBoxSizeStyles() {
 
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
   sectionEls.forEach((secEl, sIdx) => {
-    const sec = (data && data.sections && data.sections[sIdx]) || null;
+    const sec = (data.sections && data.sections[sIdx]) || null;
     const sizes = getEffectiveBoxSizesForSection(data, sIdx);
     const secItems = (sec && Array.isArray(sec.items)) ? sec.items : [];
 
@@ -699,7 +533,7 @@ function applyBoxSizeStyles() {
         const h = sizes.miniBox.height;
         const stickyBg = sizes.miniBox.textBgTransparent
           ? "#ffffff"
-          : safeHex(sizes.miniBox.bgColor, "#ffffff");
+          : normalizeHexColor(sizes.miniBox.bgColor, "#ffffff");
 
         userProfileBox.style.setProperty("box-sizing", "border-box", "important");
         userProfileBox.style.setProperty("flex", `0 0 ${w}px`, "important");
@@ -733,8 +567,7 @@ function applyBoxSizeStyles() {
         if (topRowWrapper && fiveRow) {
           const rowStyle = window.getComputedStyle(fiveRow);
           const gapPx = parseFloat(rowStyle.columnGap || rowStyle.gap) || 8;
-          const visibleBeforeProfile = Math.max(1, getUserVisibleBeforeProfileSafe());
-          const threeBoxesWidth = (w * visibleBeforeProfile) + (gapPx * (visibleBeforeProfile - 1));
+          const threeBoxesWidth = (w * USER_VISIBLE_ITEMS_BEFORE_PROFILE) + (gapPx * (USER_VISIBLE_ITEMS_BEFORE_PROFILE - 1));
 
           topRowWrapper.style.setProperty("display", "flex", "important");
           topRowWrapper.style.setProperty("flex-direction", "row", "important");
@@ -862,196 +695,16 @@ function ensureCoverStoreTitleElements(coverWrap) {
 function applyCoverHeightStyle(coverWrap, data) {
   if (!coverWrap || !data) return;
   if (Number.isFinite(Number(data.coverHeight)) && Number(data.coverHeight) > 0) {
-    const ch = safeClamp(data.coverHeight, 110, 380, 170);
+    const ch = clampNum(data.coverHeight, 110, 380, 170);
     coverWrap.style.setProperty("height", `${ch}px`, "important");
     coverWrap.style.setProperty("min-height", `${ch}px`, "important");
     coverWrap.style.setProperty("max-height", `${ch}px`, "important");
   }
 }
 
-function resolveTitlePixelPos(data, coverWrap, overlayEl) {
-  const pos = data && data.titlePos ? data.titlePos : { x: 0, y: 0 };
-  const wrapRect = coverWrap ? coverWrap.getBoundingClientRect() : null;
-  const wrapW = wrapRect && wrapRect.width > 0 ? wrapRect.width : 360;
-  const wrapH = wrapRect && wrapRect.height > 0
-    ? wrapRect.height
-    : (Number.isFinite(Number(data && data.coverHeight)) && Number(data.coverHeight) > 0
-      ? Number(data.coverHeight)
-      : 170);
-
-  const boxW = overlayEl ? (overlayEl.offsetWidth || 0) : 0;
-  const boxH = overlayEl ? (overlayEl.offsetHeight || 0) : 0;
-  const maxX = Math.max(0, wrapW - boxW);
-  const maxY = Math.max(0, wrapH - boxH);
-  const bottomPad = Math.min(maxY, 8);
-  const defaultBottomY = Math.max(0, maxY - bottomPad);
-
-  const isUntouchedTopLeft =
-    !data?.titlePosMovedByUser &&
-    (Number(pos.x) || 0) === 0 &&
-    (Number(pos.y) || 0) === 0 &&
-    (!data?.titlePosNorm || ((Number(data.titlePosNorm.rx) || 0) === 0 && (Number(data.titlePosNorm.ry) || 0) === 0));
-
-  if (isUntouchedTopLeft) {
-    return { x: 0, y: defaultBottomY };
-  }
-
-  const norm = data && data.titlePosNorm;
-  if (norm && typeof norm.rx === "number" && typeof norm.ry === "number") {
-    const x = Math.min(maxX, Math.max(0, Math.round(norm.rx * maxX)));
-    const y = Math.min(maxY, Math.max(0, Math.round(norm.ry * maxY)));
-    return { x, y };
-  }
-
-  const hasSavedY = data && data.titlePos && Number.isFinite(Number(data.titlePos.y)) && Number(data.titlePos.y) > 0;
-  const x = Math.min(maxX, Math.max(0, Math.round(Number(pos.x) || 0)));
-  const y = hasSavedY
-    ? Math.min(maxY, Math.max(0, Math.round(Number(pos.y))))
-    : defaultBottomY;
-  return { x, y };
-}
-
-function syncTitleNormalizedPos(data, coverWrap, overlayEl) {
-  if (!data || !coverWrap || !overlayEl) return;
-  const wrapRect = coverWrap.getBoundingClientRect();
-  if (!wrapRect.width || !wrapRect.height) return;
-
-  const boxW = overlayEl.offsetWidth || 0;
-  const boxH = overlayEl.offsetHeight || 0;
-  const maxX = Math.max(0, wrapRect.width - boxW);
-  const maxY = Math.max(0, wrapRect.height - boxH);
-
-  const curX = Number(data.titlePos && data.titlePos.x) || 0;
-  const curY = Number(data.titlePos && data.titlePos.y) || 0;
-
-  data.titlePosNorm = {
-    rx: maxX > 0 ? Math.min(1, Math.max(0, curX / maxX)) : 0,
-    ry: maxY > 0 ? Math.min(1, Math.max(0, curY / maxY)) : 0
-  };
-}
-
-function applyTitlePositionStyle() {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  const coverWrap = document.querySelector(".cover-wrapper");
-  if (!coverWrap) return;
-  const { overlayEl, titleEl, subEl } = ensureCoverStoreTitleElements(coverWrap);
-  if (!overlayEl) return;
-
-  if (subEl && !subEl.textContent.trim()) {
-    subEl.style.display = "none";
-  }
-
-  overlayEl.style.position = "absolute";
-  overlayEl.style.left = "0px";
-  overlayEl.style.top = "0px";
-  overlayEl.style.right = "auto";
-  overlayEl.style.bottom = "auto";
-  overlayEl.style.width = "max-content";
-  overlayEl.style.height = "max-content";
-  overlayEl.style.maxWidth = "none";
-  overlayEl.style.margin = "0";
-  overlayEl.style.padding = "0";
-  overlayEl.style.border = "none";
-  overlayEl.style.borderRadius = "0px";
-  overlayEl.style.background = "transparent";
-  overlayEl.style.display = "inline-flex";
-  overlayEl.style.alignItems = "center";
-  overlayEl.style.gap = "6px";
-  overlayEl.style.boxSizing = "border-box";
-  overlayEl.style.zIndex = "22";
-
-  const fallbackFont =
-    typeof STORE_FONT_OPTIONS !== "undefined" && Array.isArray(STORE_FONT_OPTIONS) && STORE_FONT_OPTIONS[0]
-      ? STORE_FONT_OPTIONS[0].value
-      : "sans-serif";
-  const fallbackColor =
-    typeof STORE_NAME_COLORS !== "undefined" && Array.isArray(STORE_NAME_COLORS) && STORE_NAME_COLORS[0]
-      ? STORE_NAME_COLORS[0]
-      : "#FFFFFF";
-
-  if (titleEl) {
-    titleEl.style.display = "inline-block";
-    titleEl.style.margin = "0";
-    titleEl.style.lineHeight = "1.05";
-    titleEl.style.overflow = "visible";
-
-    const st = safeNormalizeTextStyle(data && data.titleStyle, {
-      fontFamily: (data && data.titleFont) || fallbackFont,
-      fontStyle: (data && data.titleFontStyle) || "normal",
-      fontSize: Number(data && data.titleSize) || 30,
-      color: (data && data.titleColor) || fallbackColor
-    });
-    applyTextStyleToElement(titleEl, st);
-    if (!st.bgEnabled) {
-      titleEl.style.padding = "0px";
-      titleEl.style.borderRadius = "0px";
-    }
-  }
-
-  const resolved = resolveTitlePixelPos(data, coverWrap, overlayEl);
-  if (data) data.titlePos = resolved;
-  overlayEl.style.left = `${resolved.x}px`;
-  overlayEl.style.top = `${resolved.y}px`;
-  syncTitleNormalizedPos(data, coverWrap, overlayEl);
-}
-
-function enableStoreNameDragOnCover(coverWrap, overlayEl) {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  if (data && !data.titlePos) data.titlePos = { x: 0, y: 0 };
-  overlayEl.style.cursor = "move";
-  overlayEl.style.touchAction = "none";
-
-  let dragging = false;
-  let startX = 0;
-  let startY = 0;
-
-  overlayEl.onpointerdown = (e) => {
-    if (e.target.closest("button")) return;
-    e.stopPropagation();
-    dragging = true;
-    overlayEl.setPointerCapture(e.pointerId);
-    startX = e.clientX - (Number(data && data.titlePos && data.titlePos.x) || 0);
-    startY = e.clientY - (Number(data && data.titlePos && data.titlePos.y) || 0);
-  };
-
-  overlayEl.onpointermove = (e) => {
-    if (!dragging) return;
-    const wrapRect = coverWrap.getBoundingClientRect();
-    const boxW = overlayEl.offsetWidth || 0;
-    const boxH = overlayEl.offsetHeight || 0;
-
-    const maxX = Math.max(0, wrapRect.width - boxW);
-    const maxY = Math.max(0, wrapRect.height - boxH);
-
-    const nx = Math.min(maxX, Math.max(0, e.clientX - startX));
-    const ny = Math.min(maxY, Math.max(0, e.clientY - startY));
-
-    const rx = Math.round(nx);
-    const ry = Math.round(ny);
-    if (data) {
-      data.titlePosMovedByUser = true;
-      data.titlePos = { x: rx, y: ry };
-      data.titlePosNorm = {
-        rx: maxX > 0 ? rx / maxX : 0,
-        ry: maxY > 0 ? ry / maxY : 0
-      };
-    }
-    overlayEl.style.left = `${rx}px`;
-    overlayEl.style.top = `${ry}px`;
-  };
-
-  overlayEl.onpointerup = () => {
-    dragging = false;
-  };
-
-  overlayEl.onpointercancel = () => {
-    dragging = false;
-  };
-}
-
 function renderHeader() {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  if (data && data.themeColor) {
+  const data = getWorkingStoreData();
+  if (data.themeColor) {
     document.documentElement.style.setProperty("--primary", data.themeColor);
   }
   const coverWrap = document.querySelector(".cover-wrapper");
@@ -1059,18 +712,18 @@ function renderHeader() {
 
   const { titleEl, subEl } = ensureCoverStoreTitleElements(coverWrap);
   if (titleEl) {
-    titleEl.textContent = data && data.storeTitle !== undefined && data.storeTitle !== null && String(data.storeTitle).length > 0
+    titleEl.textContent = data.storeTitle !== undefined && data.storeTitle !== null && String(data.storeTitle).length > 0
       ? String(data.storeTitle)
       : "Store Name";
   }
-  if (subEl) subEl.textContent = (data && data.storeSubtitle) || "";
+  if (subEl) subEl.textContent = data.storeSubtitle || "";
 
   coverWrap.style.position = "relative";
   coverWrap.style.overflow = "hidden";
   applyCoverHeightStyle(coverWrap, data);
   applyTitlePositionStyle();
 
-  const slots = Array.isArray(data && data.coverSlots) && data.coverSlots.length > 0 ? data.coverSlots : [""];
+  const slots = Array.isArray(data.coverSlots) && data.coverSlots.length > 0 ? data.coverSlots : [""];
   const visibleSlots = OWNER_EDIT_MODE ? slots : slots.filter(Boolean);
 
   let track = document.getElementById("coverSliderTrack");
@@ -1126,20 +779,11 @@ function renderHeader() {
 }
 
 function renderCustomAdSlotElement(adCfg) {
-  const googleAdState = typeof getServiceConfig === "function"
-    ? getServiceConfig("googleAd")
-    : { active: false, config: {} };
-  const otherAdState = typeof getServiceConfig === "function"
-    ? getServiceConfig("otherAd")
-    : { active: false, config: {} };
+  if (!adCfg || (!adCfg.code && !adCfg.label)) return null;
 
-  if (!googleAdState.active && !otherAdState.active && (!adCfg || (!adCfg.code && !adCfg.label))) {
-    return null;
-  }
-
-  const wVal = String((adCfg && adCfg.width) || "100%").trim();
-  const hVal = String((adCfg && adCfg.height) || "64px").trim();
-  const moveMode = (adCfg && adCfg.moveMode) || "static";
+  const wVal = String(adCfg.width || "100%").trim();
+  const hVal = String(adCfg.height || "64px").trim();
+  const moveMode = adCfg.moveMode || "static";
 
   const outerBox = document.createElement("div");
   outerBox.className = "owner-custom-ad-slot";
@@ -1157,43 +801,29 @@ function renderCustomAdSlotElement(adCfg) {
     innerMover.style.whiteSpace = "nowrap";
   }
 
-  if (googleAdState.active) {
-    void googleAdState;
-    const badge = document.createElement("span");
-    badge.textContent = (adCfg && adCfg.label) || "Google Ad";
-    badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
-    innerMover.appendChild(badge);
-  } else if (otherAdState.active) {
-    void otherAdState;
-    const badge = document.createElement("span");
-    badge.textContent = (adCfg && adCfg.label) || "Ad";
-    badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
-    innerMover.appendChild(badge);
+  const rawCode = String(adCfg.code || "").trim();
+  if (/^https?:\/\//i.test(rawCode) && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawCode)) {
+    const img = document.createElement("img");
+    img.src = rawCode;
+    img.alt = adCfg.label || "Ad";
+    img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;display:block;";
+    innerMover.appendChild(img);
+  } else if (rawCode) {
+    const htmlHolder = document.createElement("div");
+    htmlHolder.style.cssText = "width:100%;height:100%;display:flex;align-items:center;justify-content:center;";
+    htmlHolder.innerHTML = rawCode;
+    htmlHolder.querySelectorAll("script").forEach((oldScript) => {
+      const s = document.createElement("script");
+      Array.from(oldScript.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
+      s.textContent = oldScript.textContent || "";
+      oldScript.replaceWith(s);
+    });
+    innerMover.appendChild(htmlHolder);
   } else {
-    const rawCode = String((adCfg && adCfg.code) || "").trim();
-    if (/^https?:\/\//i.test(rawCode) && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(rawCode)) {
-      const img = document.createElement("img");
-      img.src = rawCode;
-      img.alt = (adCfg && adCfg.label) || "Ad";
-      img.style.cssText = "max-width:100%;max-height:100%;object-fit:contain;display:block;";
-      innerMover.appendChild(img);
-    } else if (rawCode) {
-      const htmlHolder = document.createElement("div");
-      htmlHolder.style.cssText = "width:100%;height:100%;display:flex;align-items:center;justify-content:center;";
-      htmlHolder.innerHTML = rawCode;
-      htmlHolder.querySelectorAll("script").forEach((oldScript) => {
-        const s = document.createElement("script");
-        Array.from(oldScript.attributes).forEach((attr) => s.setAttribute(attr.name, attr.value));
-        s.textContent = oldScript.textContent || "";
-        oldScript.replaceWith(s);
-      });
-      innerMover.appendChild(htmlHolder);
-    } else {
-      const badge = document.createElement("span");
-      badge.textContent = (adCfg && adCfg.label) || "Ad";
-      badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
-      innerMover.appendChild(badge);
-    }
+    const badge = document.createElement("span");
+    badge.textContent = adCfg.label || "Ad";
+    badge.style.cssText = "font-size:0.82rem;font-weight:700;color:#334155;";
+    innerMover.appendChild(badge);
   }
 
   outerBox.appendChild(innerMover);
@@ -1201,42 +831,15 @@ function renderCustomAdSlotElement(adCfg) {
 }
 
 function renderSections() {
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
+  const data = getWorkingStoreData();
   const container = document.getElementById("sectionsContainer");
   if (!container) return;
   container.innerHTML = "";
+  const up = data.userProfile || {};
+  const savedPhoto = up.isLoggedIn && up.photo ? formatAvatarForStoreBox(up.photo) : "";
+  const maxBoxes = Math.min(MAX_INDEX_BOXES, Math.max(0, Number(data.indexBoxLimit ?? MAX_INDEX_BOXES)));
 
-  const sectionsList = Array.isArray(data && data.sections) && data.sections.length > 0
-    ? data.sections
-    : [
-        {
-          title: "Featured",
-          items: [
-            { id: "0-1", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
-            { id: "0-2", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
-            { id: "0-3", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
-            { id: "0-4", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null }
-          ]
-        },
-        {
-          title: "Popular",
-          items: [
-            { id: "1-1", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
-            { id: "1-2", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null },
-            { id: "1-3", name: "Item", price: 0, priceText: "0", img: "", nameStyle: null }
-          ]
-        }
-      ];
-
-  const up = (data && data.userProfile) || {};
-  const savedPhoto = up.isLoggedIn && up.photo ? safeFormatAvatar(up.photo) : "";
-  const globalMaxBoxes = getMaxIndexBoxesSafe();
-  const limitRaw = data && data.indexBoxLimit !== undefined && data.indexBoxLimit !== null
-    ? Number(data.indexBoxLimit)
-    : globalMaxBoxes;
-  const maxBoxes = Math.min(globalMaxBoxes, Math.max(0, Number.isFinite(limitRaw) ? limitRaw : globalMaxBoxes));
-
-  sectionsList.forEach((sec, sIdx) => {
+  data.sections.forEach((sec, sIdx) => {
     const sectionEl = document.createElement("section");
     sectionEl.className = "row-section";
     sectionEl.dataset.sectionIndex = String(sIdx);
@@ -1246,14 +849,14 @@ function renderSections() {
     const isBarHidden = Boolean(sec && sec.barHidden);
 
     if (!isBarHidden) {
-      const displayTitle = getSectionTitleForView((sec && sec.title) || "", sIdx);
+      const displayTitle = getSectionTitleForView(sec.title || "", sIdx);
       const stripEl = document.createElement("div");
       stripEl.className = "strip-bar";
       const stripTitleEl = document.createElement("span");
       stripTitleEl.className = "strip-title";
       stripTitleEl.textContent = displayTitle;
       stripEl.appendChild(stripTitleEl);
-      applyTextStyleToElement(stripTitleEl, sec && sec.titleStyle, {
+      applyTextStyleToElement(stripTitleEl, sec.titleStyle, {
         fontSize: 16,
         fontWeight: 700,
         color: "#111827"
@@ -1265,27 +868,25 @@ function renderSections() {
       if (adEl) sectionEl.appendChild(adEl);
     }
 
-    const secItems = Array.isArray(sec && sec.items) ? sec.items : [];
-
     if (sIdx === 0) {
       const topRowWrapper = document.createElement("div");
       topRowWrapper.className = "top-row-pinned-layout";
 
       const fiveRow = document.createElement("div");
       fiveRow.className = "five-boxes-row";
-      const topRowLimit = Math.min(getMaxTopRowBoxesSafe(), maxBoxes);
+      const topRowLimit = Math.min(MAX_TOP_ROW_BOXES, maxBoxes);
 
       const buildMiniCard = (item) => {
         const cleanItemName = item.name !== undefined && item.name !== null && String(item.name).length > 0
           ? String(item.name)
           : "Item";
-        const priceDisplay = safeFormatPrice(item);
+        const priceDisplay = formatItemPriceDisplay(item);
         const box = document.createElement("div");
         box.className = "mini-box";
         box.style.cursor = OWNER_EDIT_MODE ? "default" : "pointer";
         box.onclick = () => {
           if (OWNER_EDIT_MODE) return;
-          if (typeof openOrderModal === "function") openOrderModal(0, item.id);
+          openOrderModal(0, item.id);
         };
         box.innerHTML = `
           ${imgMarkup(item.img, cleanItemName, true)}
@@ -1310,7 +911,7 @@ function renderSections() {
       fifthBox.className = "mini-box user-photo-only-box" + (savedPhoto ? " has-photo" : "");
       fifthBox.onclick = () => {
         if (OWNER_EDIT_MODE) return;
-        if (document.body.getAttribute("data-page") === "store" && document.getElementById("userProfileModal") && typeof openRegistrationPopup === "function") {
+        if (document.body.getAttribute("data-page") === "store" && document.getElementById("userProfileModal")) {
           openRegistrationPopup();
         } else {
           window.location.href = "profile.html";
@@ -1320,7 +921,7 @@ function renderSections() {
         ? `<img src="${savedPhoto}" alt="User Photo" style="width:100%;height:100%;object-fit:cover;object-position:center;display:block;border-radius:0px;transform:none;" />`
         : `<div class="user-placeholder-label">Profile</div>`;
 
-      secItems.slice(0, topRowLimit).forEach((item) => {
+      sec.items.slice(0, topRowLimit).forEach((item) => {
         fiveRow.appendChild(buildMiniCard(item));
       });
 
@@ -1336,17 +937,17 @@ function renderSections() {
       const scrollEl = document.createElement("div");
       scrollEl.className = "scroll-row";
 
-      secItems.slice(0, maxBoxes).forEach((item) => {
+      sec.items.slice(0, maxBoxes).forEach((item) => {
         const cleanItemName = item.name !== undefined && item.name !== null && String(item.name).length > 0
           ? String(item.name)
           : "Item";
-        const priceDisplay = safeFormatPrice(item);
+        const priceDisplay = formatItemPriceDisplay(item);
         const box = document.createElement("div");
         box.className = "item-box";
         box.style.cursor = OWNER_EDIT_MODE ? "default" : "pointer";
         box.onclick = () => {
           if (OWNER_EDIT_MODE) return;
-          if (typeof openOrderModal === "function") openOrderModal(sIdx, item.id);
+          openOrderModal(sIdx, item.id);
         };
         box.innerHTML = `
           ${imgMarkup(item.img, cleanItemName, false)}
@@ -1380,13 +981,10 @@ function renderSections() {
 function getTargetBoxCard(sIdx, itemId) {
   const secEl = document.querySelector(`#sectionsContainer .row-section[data-section-index="${sIdx}"]`);
   if (!secEl) return null;
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
-  const sec = data && data.sections && data.sections[sIdx];
+  const data = getWorkingStoreData();
+  const sec = data.sections && data.sections[sIdx];
   if (!sec || !Array.isArray(sec.items)) return null;
-  const topLimitRaw = data && data.indexBoxLimit !== undefined && data.indexBoxLimit !== null
-    ? Number(data.indexBoxLimit)
-    : getMaxTopRowBoxesSafe();
-  const topRowLimit = Math.min(getMaxTopRowBoxesSafe(), Math.max(0, Number.isFinite(topLimitRaw) ? topLimitRaw : getMaxTopRowBoxesSafe()));
+  const topRowLimit = Math.min(MAX_TOP_ROW_BOXES, Math.max(0, Number(data.indexBoxLimit ?? MAX_TOP_ROW_BOXES)));
   const list = sIdx === 0 ? sec.items.slice(0, topRowLimit) : sec.items;
   const idx = list.findIndex((i) => i.id === itemId);
   if (idx < 0) return null;
@@ -1402,7 +1000,7 @@ function getTargetBoxPriceElement(sIdx, itemId) {
 function syncTargetBoxPhotoOnScreen(sIdx, itemId, imgUrl) {
   const card = getTargetBoxCard(sIdx, itemId);
   if (!card) return;
-  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : {};
+  const data = getWorkingStoreData();
   const sizes = getEffectiveBoxSizesForSection(data, sIdx);
   const isMini = sIdx === 0;
   const cfg = isMini ? sizes.miniBox : sizes.productBox;
@@ -1439,29 +1037,6 @@ function syncTargetBoxPhotoOnScreen(sIdx, itemId, imgUrl) {
   }
 }
 
-window.resolveTitlePixelPos = resolveTitlePixelPos;
-window.syncTitleNormalizedPos = syncTitleNormalizedPos;
-window.applyTitlePositionStyle = applyTitlePositionStyle;
-window.enableStoreNameDragOnCover = enableStoreNameDragOnCover;
 window.applyBoxSizeStyles = applyBoxSizeStyles;
 window.syncStripBarCornerDesign = syncStripBarCornerDesign;
 window.applyCoverHeightStyle = applyCoverHeightStyle;
-
-(function ensureStoreSectionsRendered() {
-  function runIfEmpty() {
-    try {
-      const page = document.body ? document.body.getAttribute("data-page") : "";
-      const container = document.getElementById("sectionsContainer");
-      if (container && (page === "store" || !page) && container.children.length === 0) {
-        renderSections();
-      }
-    } catch (e) {}
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(runIfEmpty, 60), { once: true });
-  } else {
-    setTimeout(runIfEmpty, 60);
-  }
-  window.addEventListener("load", () => setTimeout(runIfEmpty, 120), { once: true });
-})();
