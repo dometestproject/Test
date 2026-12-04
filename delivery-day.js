@@ -1,71 +1,49 @@
 let activeFolderIdx = 0;
 let usersVisibleLimit = 10;
 
-function getDeliveryMaxOwnerBoxes() {
-  return typeof MAX_OWNER_BOXES !== "undefined" ? Number(MAX_OWNER_BOXES) || 50 : 50;
-}
-
-function getDeliveryMaxIndexBoxes() {
-  return typeof MAX_INDEX_BOXES !== "undefined" ? Number(MAX_INDEX_BOXES) || 50 : 50;
-}
-
-function getDeliveryMaxCoverSlots() {
-  return typeof MAX_COVER_SLOTS !== "undefined" ? Number(MAX_COVER_SLOTS) || 10 : 10;
-}
-
-function persistDeliveryChanges() {
-  if (typeof saveData === "function") {
-    saveData();
-  }
-}
-
-function formatDeliveryPhone(rawPhone) {
-  if (!rawPhone) return "";
-  if (typeof formatIndianPhoneWithPrefix === "function") {
-    return formatIndianPhoneWithPrefix(rawPhone) || rawPhone;
-  }
-  const digits = String(rawPhone).replace(/\D/g, "").slice(-10);
-  return digits.length === 10 ? `+91 ${digits}` : String(rawPhone);
+function clampDeliveryLimit(rawVal, minVal, maxVal, fallbackVal) {
+  const parsed = parseInt(rawVal, 10);
+  if (Number.isNaN(parsed)) return fallbackVal;
+  return Math.min(maxVal, Math.max(minVal, parsed));
 }
 
 function updateLimitsBadge() {
   const badge = document.getElementById("limitsSummaryBadge");
-  if (badge && typeof storeData !== "undefined" && storeData) {
+  if (badge) {
     badge.textContent = `${storeData.ownerBoxLimit} / ${storeData.coverSlotsLimit}`;
   }
 }
 
 function openExpandLimitsModal() {
-  if (typeof storeData === "undefined" || !storeData) return;
-  const ownerInput = document.getElementById("ownerBoxLimitInput");
-  const indexInput = document.getElementById("indexBoxLimitInput");
-  const coverInput = document.getElementById("coverSlotsLimitInput");
-  const modal = document.getElementById("expandLimitsModal");
-
-  if (ownerInput) ownerInput.value = storeData.ownerBoxLimit;
-  if (indexInput) indexInput.value = storeData.indexBoxLimit;
-  if (coverInput) coverInput.value = storeData.coverSlotsLimit;
-  if (modal) modal.classList.add("active");
+  document.getElementById("ownerBoxLimitInput").value = storeData.ownerBoxLimit;
+  document.getElementById("indexBoxLimitInput").value = storeData.indexBoxLimit;
+  document.getElementById("coverSlotsLimitInput").value = storeData.coverSlotsLimit;
+  document.getElementById("expandLimitsModal").classList.add("active");
 }
 
 function closeExpandLimitsModal() {
-  const modal = document.getElementById("expandLimitsModal");
-  if (modal) modal.classList.remove("active");
+  document.getElementById("expandLimitsModal").classList.remove("active");
 }
 
 function saveExpandLimits() {
-  if (typeof storeData === "undefined" || !storeData) return;
-  const maxOwner = getDeliveryMaxOwnerBoxes();
-  const maxIndex = getDeliveryMaxIndexBoxes();
-  const maxCover = getDeliveryMaxCoverSlots();
-
-  const rawOwner = parseInt(document.getElementById("ownerBoxLimitInput")?.value, 10);
-  const rawIndex = parseInt(document.getElementById("indexBoxLimitInput")?.value, 10);
-  const rawCover = parseInt(document.getElementById("coverSlotsLimitInput")?.value, 10);
-
-  const ownerLim = Math.min(maxOwner, Math.max(1, Number.isNaN(rawOwner) ? maxOwner : rawOwner));
-  const indexLim = Math.min(maxIndex, Math.max(0, Number.isNaN(rawIndex) ? maxIndex : rawIndex));
-  const coverLim = Math.min(maxCover, Math.max(1, Number.isNaN(rawCover) ? 1 : rawCover));
+  const ownerLim = clampDeliveryLimit(
+    document.getElementById("ownerBoxLimitInput").value,
+    1,
+    MAX_OWNER_BOXES,
+    MAX_OWNER_BOXES
+  );
+  const indexLim = clampDeliveryLimit(
+    document.getElementById("indexBoxLimitInput").value,
+    0,
+    MAX_INDEX_BOXES,
+    MAX_INDEX_BOXES
+  );
+  const coverLim = clampDeliveryLimit(
+    document.getElementById("coverSlotsLimitInput").value,
+    1,
+    MAX_COVER_SLOTS,
+    1
+  );
 
   storeData.ownerBoxLimit = ownerLim;
   storeData.indexBoxLimit = indexLim;
@@ -77,14 +55,14 @@ function saveExpandLimits() {
     }
   }
 
-  persistDeliveryChanges();
+  saveData();
   closeExpandLimitsModal();
   updateLimitsBadge();
 }
 
 function renderFolderGrid() {
   const grid = document.getElementById("ownerFoldersGrid");
-  if (!grid || typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
+  if (!grid) return;
   grid.innerHTML = "";
 
   storeData.ownerFolders.forEach((folder, idx) => {
@@ -121,14 +99,13 @@ function renderFolderGrid() {
 }
 
 function renameFolderAt(idx) {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const folder = storeData.ownerFolders[idx];
   if (!folder) return;
   const current = folder.name || "";
   const next = prompt("Enter Name:", current);
   if (next !== null) {
     folder.name = next.length > 0 ? next : "Name";
-    persistDeliveryChanges();
+    saveData();
     renderFolderGrid();
     const heading = document.getElementById("activeFolderHeading");
     if (heading && idx === activeFolderIdx) {
@@ -142,7 +119,6 @@ function renameActiveFolder() {
 }
 
 function selectOwnerFolder(idx) {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   activeFolderIdx = idx;
   renderFolderGrid();
 
@@ -157,34 +133,21 @@ function selectOwnerFolder(idx) {
   });
 
   if (idx === 1) {
-    const tab = document.getElementById("tabActiveUsers");
-    if (tab) {
-      tab.style.display = "block";
-      renderActiveUsersTab();
-    }
+    document.getElementById("tabActiveUsers").style.display = "block";
+    renderActiveUsersTab();
   } else if (idx === 2) {
-    const tab = document.getElementById("tabSoldItems");
-    if (tab) {
-      tab.style.display = "block";
-      renderSoldItemsTab();
-    }
+    document.getElementById("tabSoldItems").style.display = "block";
+    renderSoldItemsTab();
   } else if (idx === 3) {
-    const tab = document.getElementById("tabBuyers");
-    if (tab) {
-      tab.style.display = "block";
-      renderBuyersTab();
-    }
+    document.getElementById("tabBuyers").style.display = "block";
+    renderBuyersTab();
   } else if (idx >= 4) {
-    const tab = document.getElementById("tabCustomFolder");
-    if (tab) {
-      tab.style.display = "block";
-      renderCustomFolderTab();
-    }
+    document.getElementById("tabCustomFolder").style.display = "block";
+    renderCustomFolderTab();
   }
 }
 
 function renderActiveUsersTab() {
-  if (typeof storeData === "undefined" || !storeData) return;
   const users = Array.isArray(storeData.activeUsers) ? storeData.activeUsers : [];
   const countEl = document.getElementById("activeUsersCount") || document.getElementById("activeUsersTabCount");
   if (countEl) countEl.textContent = String(users.length);
@@ -211,7 +174,6 @@ function toggleUsersList() {
 }
 
 function renderPaginatedUsers() {
-  if (typeof storeData === "undefined" || !storeData) return;
   const users = Array.isArray(storeData.activeUsers) ? storeData.activeUsers : [];
   const list = document.getElementById("activeUsersList");
   const loadMoreBtn = document.getElementById("loadMoreUsersBtn");
@@ -227,7 +189,9 @@ function renderPaginatedUsers() {
       ? `<img class="row-thumb round" src="${u.photo}" alt="${fullName}" />`
       : `<div class="row-thumb round">${fullName.charAt(0).toUpperCase()}</div>`;
 
-    const formattedPhone = u.otpVerified && u.phone ? formatDeliveryPhone(u.phone) : "";
+    const formattedPhone = u.otpVerified && u.phone
+      ? (formatIndianPhoneWithPrefix(u.phone) || u.phone)
+      : "";
     const subText = isOwnerPage
       ? (formattedPhone || u.provider || "Active")
       : (u.provider || "");
@@ -257,7 +221,6 @@ function loadMoreUsers() {
 }
 
 function renderSoldItemsTab() {
-  if (typeof storeData === "undefined" || !storeData) return;
   const orders = Array.isArray(storeData.orders) ? storeData.orders : [];
   const totalSold = orders.reduce((s, o) => s + (Number(o.qty) || 0), 0);
   const totalRev = orders.reduce((s, o) => s + (Number(o.amount) || 0), 0);
@@ -306,19 +269,17 @@ function renderSoldItemsTab() {
 }
 
 function addOwnerBuyerBox() {
-  if (typeof storeData === "undefined" || !storeData) return;
   if (!Array.isArray(storeData.ownerBuyerBoxes)) storeData.ownerBuyerBoxes = [];
   if (storeData.ownerBuyerBoxes.length >= storeData.ownerBoxLimit) {
     alert(`Box limit reached (Max ${storeData.ownerBoxLimit}).`);
     return;
   }
   storeData.ownerBuyerBoxes.push({ name: "Name" });
-  persistDeliveryChanges();
+  saveData();
   renderBuyersTab();
 }
 
 function renderBuyersTab() {
-  if (typeof storeData === "undefined" || !storeData) return;
   const orders = Array.isArray(storeData.orders) ? storeData.orders : [];
   const ordEl = document.getElementById("statOrders") || document.getElementById("statOrdersTab");
   if (ordEl) ordEl.textContent = String(orders.length);
@@ -337,7 +298,7 @@ function renderBuyersTab() {
   list.innerHTML = "";
 
   const savedPhone = storeData.userProfile?.isLoggedIn && storeData.userProfile?.otpVerified
-    ? formatDeliveryPhone(storeData.userProfile?.phone || "")
+    ? (formatIndianPhoneWithPrefix(storeData.userProfile?.phone || "") || storeData.userProfile?.phone || "")
     : "";
 
   orders.slice().reverse().forEach((o) => {
@@ -346,7 +307,7 @@ function renderBuyersTab() {
       : `<div class="row-thumb round">${(o.customer || "C").charAt(0).toUpperCase()}</div>`;
 
     const orderPhone = o.otpVerified && o.customerPhone
-      ? formatDeliveryPhone(o.customerPhone)
+      ? (formatIndianPhoneWithPrefix(o.customerPhone) || o.customerPhone)
       : "";
     const phoneLine = orderPhone || savedPhone;
     const cleanItem = String(o.itemName || "").trim() || "Item";
@@ -372,7 +333,6 @@ function renderBuyersTab() {
 }
 
 function saveTabName(inputId) {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const el = document.getElementById(inputId);
   if (!el) return;
   const val = el.value.trim();
@@ -385,12 +345,11 @@ function saveTabName(inputId) {
       if (heading) heading.textContent = val;
     }
   }
-  persistDeliveryChanges();
+  saveData();
   alert("Saved!");
 }
 
 function renderCustomFolderTab() {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const folder = storeData.ownerFolders[activeFolderIdx];
   if (!folder) return;
 
@@ -423,7 +382,6 @@ function renderCustomFolderTab() {
 }
 
 function renameCustomSubLabel(side) {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const folder = storeData.ownerFolders[activeFolderIdx];
   if (!folder) return;
 
@@ -434,12 +392,11 @@ function renameCustomSubLabel(side) {
     const next = prompt("Edit Name:", folder.bigRightLabel || "Name");
     if (next && next.trim()) folder.bigRightLabel = next.trim();
   }
-  persistDeliveryChanges();
+  saveData();
   renderCustomFolderTab();
 }
 
 function addCustomFolderEntry() {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const folder = storeData.ownerFolders[activeFolderIdx];
   if (!folder) return;
   if (!Array.isArray(folder.entries)) folder.entries = [];
@@ -449,19 +406,17 @@ function addCustomFolderEntry() {
     return;
   }
   const input = document.getElementById("customEntryInput");
-  if (!input) return;
   const val = input.value.length > 0 ? input.value : "Item";
   folder.entries.unshift(val);
-  persistDeliveryChanges();
+  saveData();
   input.value = "";
   renderCustomFolderTab();
 }
 
 function removeCustomFolderEntry(eIdx) {
-  if (typeof storeData === "undefined" || !Array.isArray(storeData.ownerFolders)) return;
   const folder = storeData.ownerFolders[activeFolderIdx];
   if (!folder || !Array.isArray(folder.entries)) return;
   folder.entries.splice(eIdx, 1);
-  persistDeliveryChanges();
+  saveData();
   renderCustomFolderTab();
 }
