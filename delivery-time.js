@@ -1,18 +1,20 @@
 let coverAutoScrollTimer = null;
+let coverSlideResetTimer = null;
 
 function startCoverAutoScroll(track, slideCount) {
   clearInterval(coverAutoScrollTimer);
+  clearTimeout(coverSlideResetTimer);
+  coverSlideResetTimer = null;
+
   if (OWNER_EDIT_MODE || !track || slideCount <= 1) {
     if (track) track.scrollLeft = 0;
     return;
   }
 
-  let resetTimer = null;
-
   coverAutoScrollTimer = setInterval(() => {
     if (!document.body.contains(track)) {
       clearInterval(coverAutoScrollTimer);
-      clearTimeout(resetTimer);
+      clearTimeout(coverSlideResetTimer);
       return;
     }
 
@@ -29,8 +31,8 @@ function startCoverAutoScroll(track, slideCount) {
     });
 
     if (nextIdx >= slideCount) {
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(() => {
+      clearTimeout(coverSlideResetTimer);
+      coverSlideResetTimer = setTimeout(() => {
         if (!document.body.contains(track)) return;
         track.style.scrollBehavior = "auto";
         track.scrollLeft = 0;
@@ -41,13 +43,14 @@ function startCoverAutoScroll(track, slideCount) {
 }
 
 function peekNextCoverHint() {
+  clearTimeout(coverSlideResetTimer);
   const track = document.getElementById("coverSliderTrack");
   if (!track || OWNER_EDIT_MODE) return;
   const peekAmount = Math.min(80, Math.round(track.clientWidth * 0.22));
   if (peekAmount <= 0) return;
 
   track.scrollTo({ left: peekAmount, behavior: "smooth" });
-  setTimeout(() => {
+  coverSlideResetTimer = setTimeout(() => {
     if (document.body.contains(track)) {
       track.scrollTo({ left: 0, behavior: "smooth" });
     }
