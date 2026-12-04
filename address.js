@@ -12,6 +12,8 @@ function resolveTitlePixelPos(data, coverWrap, overlayEl) {
   const boxH = overlayEl ? (overlayEl.offsetHeight || 0) : 0;
   const maxX = Math.max(0, wrapW - boxW);
   const maxY = Math.max(0, wrapH - boxH);
+  const bottomPad = Math.min(maxY, 8);
+  const defaultBottomY = Math.max(0, maxY - bottomPad);
 
   const norm = data && data.titlePosNorm;
   if (norm && typeof norm.rx === "number" && typeof norm.ry === "number") {
@@ -20,8 +22,11 @@ function resolveTitlePixelPos(data, coverWrap, overlayEl) {
     return { x, y };
   }
 
+  const hasSavedY = data && data.titlePos && Number.isFinite(Number(data.titlePos.y)) && Number(data.titlePos.y) > 0;
   const x = Math.min(maxX, Math.max(0, Math.round(Number(pos.x) || 0)));
-  const y = Math.min(maxY, Math.max(0, Math.round(Number(pos.y) || 0)));
+  const y = hasSavedY
+    ? Math.min(maxY, Math.max(0, Math.round(Number(pos.y))))
+    : defaultBottomY;
   return { x, y };
 }
 
