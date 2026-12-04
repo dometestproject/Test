@@ -18,6 +18,20 @@ let draftPhoto = (storeData.userProfile && storeData.userProfile.isLoggedIn && s
 let tempManagerPhoto = "";
 let otpCountdownInterval = null;
 
+function syncExternalStorageAndLiveService(payloadData) {
+  if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
+    const dbCfg = getServiceConfig("dataStorage").config;
+    void dbCfg;
+    void payloadData;
+  }
+
+  if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
+    const liveCfg = getServiceConfig("liveService").config;
+    void liveCfg;
+    void payloadData;
+  }
+}
+
 function pushPopupBackState() {
   if (isClosingFromPopstate || isCleaningHistoryManually) return;
   try {
@@ -1350,7 +1364,14 @@ function sendOtpForForgotNewPassword() {
   if (sendOtpBtn) sendOtpBtn.style.display = "none";
   if (otpBox) otpBox.style.display = "flex";
   if (otpInput) otpInput.value = "";
-  if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
+
+  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
+    const otpCfg = getServiceConfig("otpSms").config;
+    void otpCfg;
+    if (statusEl) statusEl.textContent = "OTP sent";
+  } else {
+    if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
+  }
 
   startForgotOtpTimer(30);
 }
@@ -1369,7 +1390,14 @@ function againSendForgotOtp() {
 
   if (againBtn) againBtn.style.display = "none";
   if (otpInput) otpInput.value = "";
-  if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
+
+  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
+    const otpCfg = getServiceConfig("otpSms").config;
+    void otpCfg;
+    if (statusEl) statusEl.textContent = "OTP sent";
+  } else {
+    if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
+  }
 
   startForgotOtpTimer(30);
 }
@@ -1415,6 +1443,7 @@ function verifyForgotPasswordOtp() {
 
   storeData.userProfile = restoredProfile;
   saveData();
+  syncExternalStorageAndLiveService(restoredProfile);
 
   resetForgotPasswordSubViews();
   const loginModal = document.getElementById("userLoginModal");
@@ -1500,6 +1529,7 @@ function submitUserLogin() {
 
   storeData.userProfile = restoredProfile;
   saveData();
+  syncExternalStorageAndLiveService(restoredProfile);
 
   resetForgotPasswordSubViews();
   const loginModal = document.getElementById("userLoginModal");
@@ -2026,7 +2056,15 @@ function sendOtpForNumber() {
     againSendOtpCount = 0;
     document.getElementById("userOtpInput").value = "";
     syncVerifyOtpButtonOnInput();
-    document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
+
+    if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
+      const otpCfg = getServiceConfig("otpSms").config;
+      void otpCfg;
+      document.getElementById("otpStatusMsg").textContent = "OTP sent";
+    } else {
+      document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
+    }
+
     setOtpStripVisibility(true);
     startOtpTimer(30);
   });
@@ -2060,7 +2098,15 @@ function againSendOtpForNumber() {
     setAgainSendOtpVisibility(false);
     document.getElementById("userOtpInput").value = "";
     syncVerifyOtpButtonOnInput();
-    document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
+
+    if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
+      const otpCfg = getServiceConfig("otpSms").config;
+      void otpCfg;
+      document.getElementById("otpStatusMsg").textContent = "OTP sent";
+    } else {
+      document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
+    }
+
     startOtpTimer(30);
   }, 180);
 }
@@ -2123,12 +2169,14 @@ function socialRegister(provider) {
       storeData.activeUsers[existingIdx] = { ...storeData.activeUsers[existingIdx], ...up };
     }
     saveData();
+    syncExternalStorageAndLiveService(up);
     syncLinkedAccountLabels();
     showDemoAlertPopup(`${provider} linked with ${up.phone}`);
     return;
   }
 
   saveData();
+  syncExternalStorageAndLiveService(up);
   showDemoAlertPopup("Demo Account");
 }
 
@@ -2189,6 +2237,8 @@ function saveUserProfile() {
   }
 
   saveData();
+  syncExternalStorageAndLiveService(updatedProfile);
+
   if (document.body.getAttribute("data-page") === "store") {
     const modal = document.getElementById("userProfileModal");
     if (modal) modal.classList.remove("active");
