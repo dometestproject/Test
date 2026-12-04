@@ -289,5 +289,12 @@
   <script src="ui-modals.js"></script>
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
+  <script>
+    window.addEventListener("DOMContentLoaded", function () {
+      if (typeof applyTitlePositionStyle === "function") {
+        applyTitlePositionStyle();
+      }
+    });
+  </script>
 </body>
 </html>
