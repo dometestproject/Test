@@ -1,4 +1,4 @@
-Function resolveTitlePixelPos(data, coverWrap, overlayEl) {
+function resolveTitlePixelPos(data, coverWrap, overlayEl) {
   const pos = data && data.titlePos ? data.titlePos : { x: 0, y: 0 };
   const wrapRect = coverWrap ? coverWrap.getBoundingClientRect() : null;
   const wrapW = wrapRect && wrapRect.width > 0 ? wrapRect.width : 360;
