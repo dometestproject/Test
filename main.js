@@ -68,24 +68,26 @@
   }
 })();
 
-populateAgeDropdownList();
-initPasswordEightCharGuards();
-syncSendOtpVisibilityOnPassword();
-cleanPopupLabelsAndTitles();
+if (typeof populateAgeDropdownList === "function") populateAgeDropdownList();
+if (typeof initPasswordEightCharGuards === "function") initPasswordEightCharGuards();
+if (typeof syncSendOtpVisibilityOnPassword === "function") syncSendOtpVisibilityOnPassword();
+if (typeof cleanPopupLabelsAndTitles === "function") cleanPopupLabelsAndTitles();
 
 window.addEventListener("storage", () => {
   try {
-    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (parsed) storeData = normalizeStoreData(parsed);
+    if (typeof STORAGE_KEY !== "undefined" && typeof normalizeStoreData === "function") {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (parsed) storeData = normalizeStoreData(parsed);
+    }
   } catch (err) {}
-  renderHeader();
-  renderSections();
-  applyBoxSizeStyles();
-  cleanPopupLabelsAndTitles();
-  if (OWNER_EDIT_MODE && !draftStoreData) {
+  if (typeof renderHeader === "function") renderHeader();
+  if (typeof renderSections === "function") renderSections();
+  if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+  if (typeof cleanPopupLabelsAndTitles === "function") cleanPopupLabelsAndTitles();
+  if (typeof OWNER_EDIT_MODE !== "undefined" && OWNER_EDIT_MODE && typeof draftStoreData !== "undefined" && !draftStoreData && typeof initDraftStoreData === "function") {
     initDraftStoreData();
   }
-  if (OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
+  if (typeof OWNER_EDIT_MODE !== "undefined" && OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
     attachOwnerStoreEditHandlers();
   }
   if (typeof window.syncPinModalScrollLock === "function") {
@@ -94,18 +96,20 @@ window.addEventListener("storage", () => {
 });
 
 const currentPage = document.body ? document.body.getAttribute("data-page") : "";
-if (currentPage === "store") {
-  if (OWNER_EDIT_MODE && !draftStoreData) initDraftStoreData();
-  renderHeader();
-  renderSections();
-  applyBoxSizeStyles();
-  if (OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
+if (currentPage === "store" || !currentPage) {
+  if (typeof OWNER_EDIT_MODE !== "undefined" && OWNER_EDIT_MODE && typeof draftStoreData !== "undefined" && !draftStoreData && typeof initDraftStoreData === "function") {
+    initDraftStoreData();
+  }
+  if (typeof renderHeader === "function") renderHeader();
+  if (typeof renderSections === "function") renderSections();
+  if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+  if (typeof OWNER_EDIT_MODE !== "undefined" && OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
     attachOwnerStoreEditHandlers();
   }
 } else if (currentPage === "profile") {
-  openRegistrationPopup();
+  if (typeof openRegistrationPopup === "function") openRegistrationPopup();
 } else if (currentPage === "owner") {
-  applyBoxSizeStyles();
+  if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
   let alreadyVerified = false;
   try {
     if (sessionStorage.getItem("ownerPinVerifiedForNextPage") === "1") {
@@ -143,6 +147,9 @@ if (typeof window.syncPinModalScrollLock === "function") {
     let overlay = document.getElementById(POPUP_ID);
     if (overlay) return overlay;
 
+    const stripBg = typeof DEFAULT_STRIP_BG_COLOR !== "undefined" ? DEFAULT_STRIP_BG_COLOR : "#FFEDD5";
+    const stripText = typeof DEFAULT_STRIP_TEXT_COLOR !== "undefined" ? DEFAULT_STRIP_TEXT_COLOR : "#9A3412";
+
     overlay = document.createElement("div");
     overlay.id = POPUP_ID;
     overlay.style.cssText =
@@ -155,7 +162,7 @@ if (typeof window.syncPinModalScrollLock === "function") {
         <div id="${ERR_ID}" style="min-height:18px;font-size:0.82rem;font-weight:600;color:#dc2626;"></div>
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" id="usersManagePinCancelBtn" style="padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#334155;font-weight:600;cursor:pointer;">Cancel</button>
-          <button type="button" id="usersManagePinSubmitBtn" style="padding:8px 16px;border:1px solid #FDBA74;border-radius:8px;background:${DEFAULT_STRIP_BG_COLOR};color:${DEFAULT_STRIP_TEXT_COLOR};font-weight:700;cursor:pointer;">Continue</button>
+          <button type="button" id="usersManagePinSubmitBtn" style="padding:8px 16px;border:1px solid #FDBA74;border-radius:8px;background:${stripBg};color:${stripText};font-weight:700;cursor:pointer;">Continue</button>
         </div>
       </div>
     `;
@@ -176,7 +183,9 @@ if (typeof window.syncPinModalScrollLock === "function") {
       if (typeof window.syncPinModalScrollLock === "function") {
         window.syncPinModalScrollLock();
       }
-      clearPopupBackStateOnManualClose();
+      if (typeof clearPopupBackStateOnManualClose === "function") {
+        clearPopupBackStateOnManualClose();
+      }
     }
 
     function submitPin() {
@@ -221,7 +230,9 @@ if (typeof window.syncPinModalScrollLock === "function") {
     if (typeof window.syncPinModalScrollLock === "function") {
       window.syncPinModalScrollLock();
     }
-    pushPopupBackState();
+    if (typeof pushPopupBackState === "function") {
+      pushPopupBackState();
+    }
     setTimeout(() => {
       if (inputEl) inputEl.focus();
     }, 30);
