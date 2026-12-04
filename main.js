@@ -93,7 +93,7 @@ window.addEventListener("storage", () => {
   }
 });
 
-const currentPage = document.body.getAttribute("data-page");
+const currentPage = document.body ? document.body.getAttribute("data-page") : "";
 if (currentPage === "store") {
   if (OWNER_EDIT_MODE && !draftStoreData) initDraftStoreData();
   renderHeader();
@@ -376,7 +376,7 @@ if (typeof window.syncPinModalScrollLock === "function") {
         verifyUserOtp();
         return;
       }
-      if ((target.id === "userPhone" || target.id === "userPassword") && typeof sendOtpForNumber === "function") {
+      if (target.id === "userPhone" && typeof sendOtpForNumber === "function") {
         e.preventDefault();
         const sendBtn = document.getElementById("sendOtpBtn");
         if (sendBtn && !sendBtn.disabled && sendBtn.style.display !== "none") {
