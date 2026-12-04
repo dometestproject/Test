@@ -1,20 +1,32 @@
 let coverAutoScrollTimer = null;
 let coverSlideResetTimer = null;
 
+function isCoverSliderEditBlocked() {
+  return typeof OWNER_EDIT_MODE !== "undefined" ? Boolean(OWNER_EDIT_MODE) : false;
+}
+
+function clearCoverSliderTimers() {
+  clearInterval(coverAutoScrollTimer);
+  clearTimeout(coverSlideResetTimer);
+  coverAutoScrollTimer = null;
+  coverSlideResetTimer = null;
+}
+
 function startCoverAutoScroll(track, slideCount) {
   clearInterval(coverAutoScrollTimer);
   clearTimeout(coverSlideResetTimer);
   coverSlideResetTimer = null;
 
-  if (OWNER_EDIT_MODE || !track || slideCount <= 1) {
-    if (track) track.scrollLeft = 0;
+  if (!track) return;
+
+  if (isCoverSliderEditBlocked() || Number(slideCount) <= 1) {
+    track.scrollLeft = 0;
     return;
   }
 
   coverAutoScrollTimer = setInterval(() => {
-    if (!document.body.contains(track)) {
-      clearInterval(coverAutoScrollTimer);
-      clearTimeout(coverSlideResetTimer);
+    if (!document.body || !document.body.contains(track)) {
+      clearCoverSliderTimers();
       return;
     }
 
@@ -33,7 +45,7 @@ function startCoverAutoScroll(track, slideCount) {
     if (nextIdx >= slideCount) {
       clearTimeout(coverSlideResetTimer);
       coverSlideResetTimer = setTimeout(() => {
-        if (!document.body.contains(track)) return;
+        if (!document.body || !document.body.contains(track)) return;
         track.style.scrollBehavior = "auto";
         track.scrollLeft = 0;
         track.style.scrollBehavior = "smooth";
@@ -45,13 +57,17 @@ function startCoverAutoScroll(track, slideCount) {
 function peekNextCoverHint() {
   clearTimeout(coverSlideResetTimer);
   const track = document.getElementById("coverSliderTrack");
-  if (!track || OWNER_EDIT_MODE) return;
+  if (!track || isCoverSliderEditBlocked()) return;
+
   const peekAmount = Math.min(80, Math.round(track.clientWidth * 0.22));
   if (peekAmount <= 0) return;
 
+  track.style.scrollBehavior = "smooth";
   track.scrollTo({ left: peekAmount, behavior: "smooth" });
+
   coverSlideResetTimer = setTimeout(() => {
-    if (document.body.contains(track)) {
+    if (document.body && document.body.contains(track)) {
+      track.style.scrollBehavior = "smooth";
       track.scrollTo({ left: 0, behavior: "smooth" });
     }
   }, 650);
