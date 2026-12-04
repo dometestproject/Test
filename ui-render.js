@@ -15,13 +15,13 @@ function resolveTitlePixelPos(data, coverWrap, overlayEl) {
   const bottomPad = Math.min(maxY, 8);
   const defaultBottomY = Math.max(0, maxY - bottomPad);
 
-  const isUntouchedDefaultZero =
+  const isUntouchedTopLeft =
     !data?.titlePosMovedByUser &&
     (Number(pos.x) || 0) === 0 &&
     (Number(pos.y) || 0) === 0 &&
     (!data?.titlePosNorm || ((Number(data.titlePosNorm.rx) || 0) === 0 && (Number(data.titlePosNorm.ry) || 0) === 0));
 
-  if (isUntouchedDefaultZero) {
+  if (isUntouchedTopLeft) {
     return { x: 0, y: defaultBottomY };
   }
 
