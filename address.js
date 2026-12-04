@@ -1,47 +1,4 @@
-function getAddressWorkingData() {
-  if (typeof getWorkingStoreData === "function") {
-    return getWorkingStoreData();
-  }
-  if (typeof draftStoreData !== "undefined" && draftStoreData) {
-    return draftStoreData;
-  }
-  if (typeof storeData !== "undefined" && storeData) {
-    return storeData;
-  }
-  return {};
-}
-
-function isAddressOwnerEditActive() {
-  return typeof OWNER_EDIT_MODE !== "undefined" ? Boolean(OWNER_EDIT_MODE) : false;
-}
-
-function applyAddressTextStyleFallback(el, styleObj) {
-  if (!el || !styleObj) return;
-  if (styleObj.fontFamily) el.style.fontFamily = styleObj.fontFamily;
-  if (styleObj.fontStyle) el.style.fontStyle = styleObj.fontStyle;
-  if (styleObj.fontWeight) el.style.fontWeight = String(styleObj.fontWeight);
-  if (styleObj.fontSize) el.style.fontSize = `${Number(styleObj.fontSize)}px`;
-  if (styleObj.color) el.style.color = styleObj.color;
-  if (styleObj.letterSpacing !== undefined) el.style.letterSpacing = `${Number(styleObj.letterSpacing) || 0}px`;
-  if (styleObj.textTransform) el.style.textTransform = styleObj.textTransform;
-}
-
-function getResolvedTitleStyle(data) {
-  const fallback = {
-    fontFamily: data.titleFont || "system-ui, -apple-system, sans-serif",
-    fontStyle: data.titleFontStyle || "normal",
-    fontWeight: 700,
-    fontSize: Number(data.titleSize) || 30,
-    color: data.titleColor || "#ffffff"
-  };
-
-  if (typeof normalizeTextStyle === "function") {
-    return normalizeTextStyle(data.titleStyle, fallback);
-  }
-  return { ...fallback, ...(data.titleStyle || {}) };
-}
-
-function resolveTitlePixelPos(coverWrap, overlayEl, data) {
+function getCoverTitleBounds(coverWrap, overlayEl) {
   const wrapRect = coverWrap.getBoundingClientRect();
   const boxRect = overlayEl.getBoundingClientRect();
   const boxW = boxRect.width || overlayEl.offsetWidth || 120;
@@ -54,11 +11,17 @@ function resolveTitlePixelPos(coverWrap, overlayEl, data) {
   const minY = 8;
   const maxY = Math.max(minY, wrapH - boxH - 8);
 
+  return { boxW, boxH, wrapW, wrapH, minX, maxX, minY, maxY };
+}
+
+function resolveTitlePixelPos(coverWrap, overlayEl, data) {
+  const { boxW, boxH, wrapW, wrapH, minX, maxX, minY, maxY } = getCoverTitleBounds(coverWrap, overlayEl);
+
   const norm = data && data.titlePosNorm;
   if (norm && typeof norm.rx === "number" && typeof norm.ry === "number" && !Number.isNaN(norm.rx) && !Number.isNaN(norm.ry)) {
     const x = minX + Math.max(0, Math.min(1, norm.rx)) * (maxX - minX);
     const y = minY + Math.max(0, Math.min(1, norm.ry)) * (maxY - minY);
-    return { x, y, minX, maxX, minY, maxY };
+    return { x, y };
   }
 
   const pos = data && data.titlePos;
@@ -66,27 +29,17 @@ function resolveTitlePixelPos(coverWrap, overlayEl, data) {
   const defaultY = Math.max(minY, Math.min(maxY, wrapH - boxH - 12));
 
   if (!pos || (pos.x === 0 && pos.y === 0 && !data.titlePosMovedByUser)) {
-    return { x: defaultX, y: defaultY, minX, maxX, minY, maxY };
+    return { x: defaultX, y: defaultY };
   }
 
   const x = Math.max(minX, Math.min(maxX, Number(pos.x) || defaultX));
   const y = Math.max(minY, Math.min(maxY, Number(pos.y) || defaultY));
-  return { x, y, minX, maxX, minY, maxY };
+  return { x, y };
 }
 
 function syncTitleNormalizedPos(coverWrap, overlayEl, data) {
   if (!coverWrap || !overlayEl || !data) return;
-  const wrapRect = coverWrap.getBoundingClientRect();
-  const boxRect = overlayEl.getBoundingClientRect();
-  const boxW = boxRect.width || overlayEl.offsetWidth || 120;
-  const boxH = boxRect.height || overlayEl.offsetHeight || 40;
-  const wrapW = wrapRect.width || coverWrap.clientWidth || 320;
-  const wrapH = wrapRect.height || coverWrap.clientHeight || 170;
-
-  const minX = 8;
-  const maxX = Math.max(minX, wrapW - boxW - 8);
-  const minY = 8;
-  const maxY = Math.max(minY, wrapH - boxH - 8);
+  const { minX, maxX, minY, maxY } = getCoverTitleBounds(coverWrap, overlayEl);
 
   const curX = parseFloat(overlayEl.style.left);
   const curY = parseFloat(overlayEl.style.top);
@@ -102,7 +55,7 @@ function syncTitleNormalizedPos(coverWrap, overlayEl, data) {
 }
 
 function applyTitlePositionStyle() {
-  const data = getAddressWorkingData();
+  const data = getWorkingStoreData();
   if (!data) return;
 
   const coverWrap = document.querySelector(".cover-wrapper");
@@ -111,17 +64,6 @@ function applyTitlePositionStyle() {
 
   const overlayEl = titleEl.closest(".cover-overlay") || titleEl.parentElement;
   if (!overlayEl) return;
-
-  const styleObj = getResolvedTitleStyle(data);
-  if (typeof applyTextStyleToElement === "function") {
-    applyTextStyleToElement(titleEl, styleObj);
-  } else {
-    applyAddressTextStyleFallback(titleEl, styleObj);
-  }
-
-  titleEl.style.whiteSpace = "pre-line";
-  titleEl.style.lineHeight = "1.15";
-  titleEl.style.textAlign = "center";
 
   overlayEl.style.position = "absolute";
   overlayEl.style.right = "auto";
@@ -137,7 +79,7 @@ function applyTitlePositionStyle() {
 
 function enableStoreNameDragOnCover(coverWrap, overlayEl) {
   if (!coverWrap || !overlayEl) return;
-  if (!isAddressOwnerEditActive()) {
+  if (!OWNER_EDIT_MODE) {
     overlayEl.style.cursor = "default";
     overlayEl.style.touchAction = "";
     return;
@@ -156,7 +98,7 @@ function enableStoreNameDragOnCover(coverWrap, overlayEl) {
   let origTop = 0;
 
   overlayEl.addEventListener("pointerdown", (e) => {
-    if (!isAddressOwnerEditActive()) return;
+    if (!OWNER_EDIT_MODE) return;
     if (e.target && typeof e.target.closest === "function" && e.target.closest("button")) return;
 
     dragging = true;
@@ -175,18 +117,8 @@ function enableStoreNameDragOnCover(coverWrap, overlayEl) {
 
   overlayEl.addEventListener("pointermove", (e) => {
     if (!dragging) return;
-    const data = getAddressWorkingData();
-    const wrapRect = coverWrap.getBoundingClientRect();
-    const boxRect = overlayEl.getBoundingClientRect();
-    const boxW = boxRect.width || overlayEl.offsetWidth || 120;
-    const boxH = boxRect.height || overlayEl.offsetHeight || 40;
-    const wrapW = wrapRect.width || coverWrap.clientWidth || 320;
-    const wrapH = wrapRect.height || coverWrap.clientHeight || 170;
-
-    const minX = 8;
-    const maxX = Math.max(minX, wrapW - boxW - 8);
-    const minY = 8;
-    const maxY = Math.max(minY, wrapH - boxH - 8);
+    const data = getWorkingStoreData();
+    const { minX, maxX, minY, maxY } = getCoverTitleBounds(coverWrap, overlayEl);
 
     const nextX = Math.max(minX, Math.min(maxX, origLeft + (e.clientX - startX)));
     const nextY = Math.max(minY, Math.min(maxY, origTop + (e.clientY - startY)));
@@ -204,13 +136,13 @@ function enableStoreNameDragOnCover(coverWrap, overlayEl) {
   const endDrag = (e) => {
     if (!dragging) return;
     dragging = false;
-    overlayEl.style.cursor = isAddressOwnerEditActive() ? "grab" : "default";
+    overlayEl.style.cursor = OWNER_EDIT_MODE ? "grab" : "default";
     if (e && typeof e.pointerId === "number") {
       try {
         overlayEl.releasePointerCapture(e.pointerId);
       } catch (err) {}
     }
-    const data = getAddressWorkingData();
+    const data = getWorkingStoreData();
     syncTitleNormalizedPos(coverWrap, overlayEl, data);
   };
 
