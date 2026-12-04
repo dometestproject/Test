@@ -1,10 +1,5 @@
 function buildInitialData() {
-  const sectionTitles =
-    typeof DEFAULT_SECTION_TITLES !== "undefined" && Array.isArray(DEFAULT_SECTION_TITLES) && DEFAULT_SECTION_TITLES.length
-      ? DEFAULT_SECTION_TITLES
-      : ["Featured", "Popular", "New Arrivals"];
-
-  const sections = sectionTitles.map((title, idx) => {
+  const sections = DEFAULT_SECTION_TITLES.map((title, idx) => {
     const count = idx === 0 ? 4 : 5;
     const items = [];
     for (let i = 1; i <= count; i++) {
@@ -53,42 +48,25 @@ function buildInitialData() {
     });
   }
 
-  const defaultFont =
-    typeof STORE_FONT_OPTIONS !== "undefined" && Array.isArray(STORE_FONT_OPTIONS) && STORE_FONT_OPTIONS[0]
-      ? STORE_FONT_OPTIONS[0].value
-      : "sans-serif";
-  const defaultTitleColor =
-    typeof STORE_NAME_COLORS !== "undefined" && Array.isArray(STORE_NAME_COLORS) && STORE_NAME_COLORS[0]
-      ? STORE_NAME_COLORS[0]
-      : "#FFFFFF";
-  const defaultTheme = typeof DEFAULT_THEME_COLOR !== "undefined" ? DEFAULT_THEME_COLOR : "#0f172a";
-
   return {
     storeTitle: "Store Name",
     storeSubtitle: "",
     titlePos: { x: 0, y: 0 },
-    titlePosNorm: { rx: 0, ry: 1 },
-    titlePosMovedByUser: false,
-    titleFont: defaultFont,
+    titlePosNorm: { rx: 0, ry: 0 },
+    titleFont: STORE_FONT_OPTIONS[0].value,
     titleFontStyle: "normal",
     titleSize: 30,
-    titleColor: defaultTitleColor,
-    titleStyle:
-      typeof createDefaultTextStyle === "function"
-        ? createDefaultTextStyle({ fontSize: 30, fontWeight: 700, color: defaultTitleColor })
-        : { fontFamily: defaultFont, fontStyle: "normal", fontSize: 30, fontWeight: 700, color: defaultTitleColor },
-    boxSizes: typeof normalizeBoxSizes === "function" && typeof DEFAULT_BOX_SIZES !== "undefined" ? normalizeBoxSizes(DEFAULT_BOX_SIZES) : {},
-    authServices:
-      typeof normalizeAuthServicesConfig === "function" && typeof DEFAULT_AUTH_SERVICES_CONFIG !== "undefined"
-        ? normalizeAuthServicesConfig(DEFAULT_AUTH_SERVICES_CONFIG)
-        : {},
-    themeColor: defaultTheme,
+    titleColor: STORE_NAME_COLORS[0],
+    titleStyle: createDefaultTextStyle({ fontSize: 30, fontWeight: 700, color: STORE_NAME_COLORS[0] }),
+    boxSizes: normalizeBoxSizes(DEFAULT_BOX_SIZES),
+    authServices: normalizeAuthServicesConfig(DEFAULT_AUTH_SERVICES_CONFIG),
+    themeColor: DEFAULT_THEME_COLOR,
     coverImg: "",
     coverSlots: [""],
     coverHeight: null,
-    coverSlotsLimit: typeof MAX_COVER_SLOTS !== "undefined" ? MAX_COVER_SLOTS : 5,
-    ownerBoxLimit: typeof MAX_OWNER_BOXES !== "undefined" ? MAX_OWNER_BOXES : 20,
-    indexBoxLimit: typeof MAX_INDEX_BOXES !== "undefined" ? MAX_INDEX_BOXES : 20,
+    coverSlotsLimit: MAX_COVER_SLOTS,
+    ownerBoxLimit: MAX_OWNER_BOXES,
+    indexBoxLimit: MAX_INDEX_BOXES,
     ownerExtraBoxes: [],
     ownerUserBoxes: [],
     ownerBuyerBoxes: [],
@@ -112,4 +90,147 @@ function buildInitialData() {
       linkedProviders: []
     }
   };
+}
+
+function normalizeStoreData(raw) {
+  const base = buildInitialData();
+  const data = raw && typeof raw === "object" ? raw : base;
+
+  data.userProfile =
+    data.userProfile && typeof data.userProfile === "object"
+      ? { ...base.userProfile, ...data.userProfile }
+      : { ...base.userProfile };
+
+  if (!Array.isArray(data.userProfile.linkedProviders)) {
+    data.userProfile.linkedProviders = data.userProfile.provider ? [data.userProfile.provider] : [];
+  }
+  if (typeof data.userProfile.isLoggedIn !== "boolean") {
+    data.userProfile.isLoggedIn = Boolean(data.userProfile.otpVerified && data.userProfile.phone);
+  }
+  data.userProfile.age = normalizeValidAgeValue(data.userProfile.age || "");
+
+  data.authServices = normalizeAuthServicesConfig(data.authServices);
+
+  if (!Array.isArray(data.ownerFolders) || data.ownerFolders.length < 14) {
+    data.ownerFolders = base.ownerFolders;
+  }
+  if (!Array.isArray(data.activeUsers)) data.activeUsers = [];
+  if (!Array.isArray(data.orders)) data.orders = [];
+  if (!Array.isArray(data.sections) || data.sections.length === 0) data.sections = base.sections;
+  if (!data.themeColor) data.themeColor = DEFAULT_THEME_COLOR;
+  if (!data.titlePos || typeof data.titlePos.x !== "number" || typeof data.titlePos.y !== "number") {
+    data.titlePos = { x: 0, y: 0 };
+  }
+  if (!data.titlePosNorm || typeof data.titlePosNorm.rx !== "number" || typeof data.titlePosNorm.ry !== "number") {
+    data.titlePosNorm = { rx: 0, ry: 0 };
+  }
+  if (!data.titleFont) data.titleFont = STORE_FONT_OPTIONS[0].value;
+  if (!data.titleFontStyle) data.titleFontStyle = "normal";
+  if (!data.titleSize || Number.isNaN(Number(data.titleSize))) data.titleSize = 30;
+  if (!data.titleColor) data.titleColor = STORE_NAME_COLORS[0];
+
+  data.boxSizes = normalizeBoxSizes(data.boxSizes);
+
+  data.titleStyle = normalizeTextStyle(data.titleStyle, {
+    fontFamily: data.titleFont,
+    fontStyle: data.titleFontStyle,
+    fontSize: data.titleSize,
+    color: data.titleColor
+  });
+  data.titleFont = data.titleStyle.fontFamily;
+  data.titleFontStyle = data.titleStyle.fontStyle;
+  data.titleSize = data.titleStyle.fontSize;
+  data.titleColor = data.titleStyle.color;
+
+  if (!Array.isArray(data.coverSlots) || data.coverSlots.length === 0) {
+    data.coverSlots = [data.coverImg || ""];
+  }
+  if (!data.coverSlotsLimit) data.coverSlotsLimit = MAX_COVER_SLOTS;
+  if (!data.ownerBoxLimit) data.ownerBoxLimit = MAX_OWNER_BOXES;
+  if (!data.indexBoxLimit) data.indexBoxLimit = MAX_INDEX_BOXES;
+  if (!Array.isArray(data.ownerExtraBoxes)) data.ownerExtraBoxes = [];
+  if (!Array.isArray(data.ownerUserBoxes)) data.ownerUserBoxes = [];
+  if (!Array.isArray(data.ownerBuyerBoxes)) data.ownerBuyerBoxes = [];
+
+  return data;
+}
+
+let storeData;
+try {
+  storeData = normalizeStoreData(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+} catch (err) {
+  storeData = buildInitialData();
+}
+
+let draftStoreData = null;
+
+function getWorkingStoreData() {
+  return OWNER_EDIT_MODE && draftStoreData ? draftStoreData : storeData;
+}
+
+function initDraftStoreData() {
+  draftStoreData = JSON.parse(JSON.stringify(storeData));
+}
+
+function commitDraftStoreData() {
+  if (!draftStoreData) return;
+  storeData = normalizeStoreData(JSON.parse(JSON.stringify(draftStoreData)));
+  saveData();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(storeData));
+  } catch (err) {
+    alert("Storage full. Remove some photos or items.");
+  }
+}
+
+function getForgotQuotaKey(phoneRaw) {
+  const digits = extractIndianTenDigits(phoneRaw);
+  return `forgotQuota_${digits || "unknown"}`;
+}
+
+function readForgotQuotaRecord(phoneRaw) {
+  const key = getForgotQuotaKey(phoneRaw);
+  const now = Date.now();
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    if (!raw || typeof raw !== "object") {
+      return { count: 0, windowStart: now };
+    }
+    const start = Number(raw.windowStart) || now;
+    if (now - start >= FORGOT_COOLDOWN_MS) {
+      const fresh = { count: 0, windowStart: now };
+      localStorage.setItem(key, JSON.stringify(fresh));
+      return fresh;
+    }
+    return { count: Number(raw.count) || 0, windowStart: start };
+  } catch (err) {
+    return { count: 0, windowStart: now };
+  }
+}
+
+function consumeForgotAttempt(phoneRaw) {
+  const key = getForgotQuotaKey(phoneRaw);
+  const rec = readForgotQuotaRecord(phoneRaw);
+  const next = {
+    count: rec.count + 1,
+    windowStart: rec.windowStart || Date.now()
+  };
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch (err) {}
+  return next;
+}
+
+function formatRemainingCooldown(windowStart) {
+  const elapsed = Date.now() - (Number(windowStart) || Date.now());
+  const leftMs = Math.max(1000, FORGOT_COOLDOWN_MS - elapsed);
+  const totalMins = Math.ceil(leftMs / (60 * 1000));
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hrs > 0 && mins > 0) return `${hrs}h ${mins}m`;
+  if (hrs > 0) return `${hrs}h`;
+  return `${mins}m`;
 }
