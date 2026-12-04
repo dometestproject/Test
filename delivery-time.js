@@ -1,4 +1,4 @@
-Let coverAutoScrollTimer = null;
+let coverAutoScrollTimer = null;
 let coverSlideResetTimer = null;
 
 function startCoverAutoScroll(track, slideCount) {
