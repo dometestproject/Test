@@ -178,9 +178,24 @@ function commitDraftStoreData() {
   saveData();
 }
 
+function triggerExternalStorageSync(snapshotData) {
+  if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
+    const dbCfg = getServiceConfig("dataStorage").config;
+    void dbCfg;
+    void snapshotData;
+  }
+
+  if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
+    const liveCfg = getServiceConfig("liveService").config;
+    void liveCfg;
+    void snapshotData;
+  }
+}
+
 function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(storeData));
+    triggerExternalStorageSync(storeData);
   } catch (err) {
     alert("Storage full. Remove some photos or items.");
   }
