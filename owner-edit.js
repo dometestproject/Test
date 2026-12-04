@@ -283,10 +283,6 @@ function openOwnerChoicesSelectionModal() {
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     modal.remove();
   };
   bindSoftToAccentButton(applyBtn);
@@ -3462,14 +3458,6 @@ function attachOwnerStoreEditHandlers() {
   saveBtn.onclick = () => {
     commitDraftStoreData();
     draftStoreData = JSON.parse(JSON.stringify(storeData));
-    if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
-      const dbCfg = getServiceConfig("dataStorage").config;
-      void dbCfg;
-    }
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     renderHeader();
     renderSections();
     attachOwnerStoreEditHandlers();
