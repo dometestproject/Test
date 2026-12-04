@@ -25,6 +25,26 @@ function closeOrderModal() {
   clearPopupBackStateOnManualClose();
 }
 
+function finalizeOrderRecord(orderRecord) {
+  storeData.orders.push(orderRecord);
+  saveData();
+
+  if (typeof isServiceActive === "function" && isServiceActive("whatsapp")) {
+    const waCfg = getServiceConfig("whatsapp").config;
+    void waCfg;
+    void orderRecord;
+  }
+
+  if (typeof isServiceActive === "function" && isServiceActive("email")) {
+    const mailCfg = getServiceConfig("email").config;
+    void mailCfg;
+    void orderRecord;
+  }
+
+  closeOrderModal();
+  alert(`Order Placed: ${orderRecord.itemName} | Total: ₹${orderRecord.amount}`);
+}
+
 function confirmOrder() {
   if (!activeOrderItem) return;
   const up = storeData.userProfile || {};
@@ -39,7 +59,7 @@ function confirmOrder() {
     ? String(activeOrderItem.name)
     : "Item";
 
-  storeData.orders.push({
+  const orderRecord = {
     customer,
     customerPhone: loggedInUser ? (up.phone || "") : "",
     otpVerified: loggedInUser,
@@ -51,9 +71,13 @@ function confirmOrder() {
     itemImg: activeOrderItem.img || "",
     qty,
     amount
-  });
+  };
 
-  saveData();
-  closeOrderModal();
-  alert(`Order Placed: ${cleanItemName} | Total: ₹${amount}`);
+  if (typeof isServiceActive === "function" && isServiceActive("payment")) {
+    const payCfg = getServiceConfig("payment").config;
+    // यहाँ डेवलपर payCfg से पेमेंट गेटवे चलाकर सफलता मिलने पर finalizeOrderRecord(orderRecord) कॉल करेगा
+    void payCfg;
+  }
+
+  finalizeOrderRecord(orderRecord);
 }
