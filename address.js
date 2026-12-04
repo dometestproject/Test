@@ -15,6 +15,16 @@ function resolveTitlePixelPos(data, coverWrap, overlayEl) {
   const bottomPad = Math.min(maxY, 8);
   const defaultBottomY = Math.max(0, maxY - bottomPad);
 
+  const isUntouchedDefaultZero =
+    !data?.titlePosMovedByUser &&
+    (Number(pos.x) || 0) === 0 &&
+    (Number(pos.y) || 0) === 0 &&
+    (!data?.titlePosNorm || ((Number(data.titlePosNorm.rx) || 0) === 0 && (Number(data.titlePosNorm.ry) || 0) === 0));
+
+  if (isUntouchedDefaultZero) {
+    return { x: 0, y: defaultBottomY };
+  }
+
   const norm = data && data.titlePosNorm;
   if (norm && typeof norm.rx === "number" && typeof norm.ry === "number") {
     const x = Math.min(maxX, Math.max(0, Math.round(norm.rx * maxX)));
@@ -138,6 +148,7 @@ function enableStoreNameDragOnCover(coverWrap, overlayEl) {
 
     const rx = Math.round(nx);
     const ry = Math.round(ny);
+    data.titlePosMovedByUser = true;
     data.titlePos = { x: rx, y: ry };
     data.titlePosNorm = {
       rx: maxX > 0 ? rx / maxX : 0,
