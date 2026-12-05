@@ -35,6 +35,31 @@
         <label>Quantity</label>
         <input type="number" id="orderQty" value="1" min="1" />
       </div>
+
+      <!-- User Delivery Address, Day, Time & Payment Options -->
+      <div id="userStoreCheckoutOptionsBox" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        <div class="field no-margin" id="userAddressOptionField" style="display:none;">
+          <label for="userOrderAddressInput">Delivery Address</label>
+          <input type="text" id="userOrderAddressInput" placeholder="Enter delivery address" oninput="handleUserAddressInput(this.value)" />
+          <div id="userAddressAreaNote" style="font-size:0.75rem;color:#475569;margin-top:3px;"></div>
+        </div>
+
+        <div class="field no-margin" id="userDeliveryDayField" style="display:none;">
+          <label for="userOrderDaySelect">Delivery Day</label>
+          <select id="userOrderDaySelect" onchange="handleUserDayChange(this.value)"></select>
+        </div>
+
+        <div class="field no-margin" id="userDeliveryTimeField" style="display:none;">
+          <label for="userOrderTimeSelect">Delivery Time Slot</label>
+          <select id="userOrderTimeSelect" onchange="handleUserTimeChange(this.value)"></select>
+        </div>
+
+        <div class="field no-margin" id="userPaymentMethodField" style="display:none;">
+          <label for="userOrderPaymentSelect">Payment Method</label>
+          <select id="userOrderPaymentSelect" onchange="handleUserPaymentChange(this.value)"></select>
+        </div>
+      </div>
+
       <div class="modal-actions">
         <button type="button" class="btn-secondary" onclick="closeOrderModal()">Cancel</button>
         <button type="button" class="btn-primary" onclick="confirmOrder()">Confirm Order</button>
@@ -290,9 +315,116 @@
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
   <script>
+    function renderUserCheckoutOptionsOnStorePage() {
+      const addrField = document.getElementById("userAddressOptionField");
+      const addrInput = document.getElementById("userOrderAddressInput");
+      const addrNote = document.getElementById("userAddressAreaNote");
+      if (addrField && typeof getAddressSettings === "function") {
+        const aCfg = getAddressSettings();
+        addrField.style.display = aCfg.enabled ? "block" : "none";
+        if (aCfg.enabled) {
+          if (addrInput && addrInput.value !== aCfg.userAddress) {
+            addrInput.value = aCfg.userAddress || "";
+          }
+          if (addrNote) {
+            addrNote.textContent = aCfg.serviceArea ? `Service Area: ${aCfg.serviceArea}` : "";
+          }
+        }
+      }
+
+      const dayField = document.getElementById("userDeliveryDayField");
+      const daySelect = document.getElementById("userOrderDaySelect");
+      if (dayField && daySelect && typeof getDeliveryDaysSettings === "function") {
+        const dCfg = getDeliveryDaysSettings();
+        const hasDays = Array.isArray(dCfg.activeDays) && dCfg.activeDays.length > 0;
+        dayField.style.display = dCfg.enabled && hasDays ? "block" : "none";
+        if (dCfg.enabled && hasDays) {
+          daySelect.innerHTML = "";
+          dCfg.activeDays.forEach((day) => {
+            const opt = document.createElement("option");
+            opt.value = day;
+            opt.textContent = day;
+            if (day === dCfg.selectedDay) opt.selected = true;
+            daySelect.appendChild(opt);
+          });
+        }
+      }
+
+      const timeField = document.getElementById("userDeliveryTimeField");
+      const timeSelect = document.getElementById("userOrderTimeSelect");
+      if (timeField && timeSelect && typeof getDeliveryTimeSettings === "function") {
+        const tCfg = getDeliveryTimeSettings();
+        const hasSlots = Array.isArray(tCfg.slots) && tCfg.slots.length > 0;
+        timeField.style.display = tCfg.enabled && hasSlots ? "block" : "none";
+        if (tCfg.enabled && hasSlots) {
+          timeSelect.innerHTML = "";
+          tCfg.slots.forEach((slot) => {
+            const opt = document.createElement("option");
+            opt.value = slot;
+            opt.textContent = slot;
+            if (slot === tCfg.selectedSlot) opt.selected = true;
+            timeSelect.appendChild(opt);
+          });
+        }
+      }
+
+      const payField = document.getElementById("userPaymentMethodField");
+      const paySelect = document.getElementById("userOrderPaymentSelect");
+      if (payField && paySelect && typeof getPaymentSettings === "function") {
+        const pCfg = getPaymentSettings();
+        const hasMethods = Array.isArray(pCfg.methods) && pCfg.methods.length > 0;
+        payField.style.display = pCfg.enabled && hasMethods ? "block" : "none";
+        if (pCfg.enabled && hasMethods) {
+          paySelect.innerHTML = "";
+          pCfg.methods.forEach((method) => {
+            const opt = document.createElement("option");
+            opt.value = method;
+            opt.textContent = method;
+            if (method === pCfg.selectedMethod) opt.selected = true;
+            paySelect.appendChild(opt);
+          });
+        }
+      }
+    }
+
+    function handleUserAddressInput(val) {
+      if (typeof setUserAddressSelection === "function") {
+        setUserAddressSelection(val);
+      }
+    }
+
+    function handleUserDayChange(val) {
+      if (typeof selectUserDeliveryDay === "function") {
+        selectUserDeliveryDay(val);
+      }
+    }
+
+    function handleUserTimeChange(val) {
+      if (typeof selectUserDeliveryTimeSlot === "function") {
+        selectUserDeliveryTimeSlot(val);
+      }
+    }
+
+    function handleUserPaymentChange(val) {
+      if (typeof selectUserPaymentMethod === "function") {
+        selectUserPaymentMethod(val);
+      }
+    }
+
     window.addEventListener("DOMContentLoaded", function () {
       if (typeof applyTitlePositionStyle === "function") {
         applyTitlePositionStyle();
+      }
+      renderUserCheckoutOptionsOnStorePage();
+
+      const orderModalEl = document.getElementById("orderModal");
+      if (orderModalEl && typeof MutationObserver === "function") {
+        const observer = new MutationObserver(() => {
+          if (orderModalEl.classList.contains("active")) {
+            renderUserCheckoutOptionsOnStorePage();
+          }
+        });
+        observer.observe(orderModalEl, { attributes: true, attributeFilter: ["class"] });
       }
     });
   </script>
