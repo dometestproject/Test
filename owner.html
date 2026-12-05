@@ -78,47 +78,6 @@
       </button>
     </div>
 
-    <!-- Owner Checkout & Delivery Settings (Address, Days, Time, Payment) -->
-    <section id="ownerCheckoutDeliverySettingsBox" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;">
-      <div style="font-size:0.92rem;font-weight:800;color:#111827;">Delivery Address, Days, Time &amp; Payment</div>
-
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:700;color:#1e293b;">Delivery Address</span>
-          <button type="button" id="ownerToggleAddressBtn" class="btn-secondary btn-compact" onclick="toggleOwnerModuleFlag('address')">ON</button>
-        </div>
-        <input type="text" id="ownerServiceAreaInput" placeholder="Service area / delivery note" style="width:100%;box-sizing:border-box;" />
-      </div>
-
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:700;color:#1e293b;">Delivery Days</span>
-          <button type="button" id="ownerToggleDaysBtn" class="btn-secondary btn-compact" onclick="toggleOwnerModuleFlag('days')">ON</button>
-        </div>
-        <input type="text" id="ownerDeliveryDaysInput" placeholder="Mon, Tue, Wed, Thu, Fri, Sat" style="width:100%;box-sizing:border-box;" />
-      </div>
-
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:700;color:#1e293b;">Delivery Time Slots</span>
-          <button type="button" id="ownerToggleTimeBtn" class="btn-secondary btn-compact" onclick="toggleOwnerModuleFlag('time')">ON</button>
-        </div>
-        <input type="text" id="ownerDeliveryTimeInput" placeholder="09:00 - 12:00, 12:00 - 16:00, 16:00 - 20:00" style="width:100%;box-sizing:border-box;" />
-      </div>
-
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span style="font-size:0.82rem;font-weight:700;color:#1e293b;">Payment Methods</span>
-          <button type="button" id="ownerTogglePaymentBtn" class="btn-secondary btn-compact" onclick="toggleOwnerModuleFlag('payment')">ON</button>
-        </div>
-        <input type="text" id="ownerPaymentMethodsInput" placeholder="UPI, Card, COD" style="width:100%;box-sizing:border-box;" />
-      </div>
-
-      <div style="display:flex;justify-content:flex-end;">
-        <button type="button" class="btn-primary btn-compact" onclick="saveOwnerCheckoutDeliverySettings()">Save Settings</button>
-      </div>
-    </section>
-
     <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock -->
     <section id="ownerLiveReportCenter" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -258,82 +217,6 @@
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
   <script>
-    const ownerModuleFlags = {
-      address: true,
-      days: true,
-      time: true,
-      payment: true
-    };
-
-    function syncOwnerModuleToggleButtons() {
-      const map = [
-        ["address", "ownerToggleAddressBtn"],
-        ["days", "ownerToggleDaysBtn"],
-        ["time", "ownerToggleTimeBtn"],
-        ["payment", "ownerTogglePaymentBtn"]
-      ];
-      map.forEach(([key, btnId]) => {
-        const btn = document.getElementById(btnId);
-        if (btn) {
-          btn.textContent = ownerModuleFlags[key] ? "ON" : "OFF";
-        }
-      });
-    }
-
-    function toggleOwnerModuleFlag(key) {
-      if (!(key in ownerModuleFlags)) return;
-      ownerModuleFlags[key] = !ownerModuleFlags[key];
-      syncOwnerModuleToggleButtons();
-    }
-
-    function loadOwnerCheckoutDeliverySettingsUI() {
-      if (typeof getAddressSettings === "function") {
-        const a = getAddressSettings();
-        ownerModuleFlags.address = Boolean(a.enabled);
-        const inp = document.getElementById("ownerServiceAreaInput");
-        if (inp) inp.value = a.serviceArea || "";
-      }
-      if (typeof getDeliveryDaysSettings === "function") {
-        const d = getDeliveryDaysSettings();
-        ownerModuleFlags.days = Boolean(d.enabled);
-        const inp = document.getElementById("ownerDeliveryDaysInput");
-        if (inp) inp.value = (d.activeDays || []).join(", ");
-      }
-      if (typeof getDeliveryTimeSettings === "function") {
-        const t = getDeliveryTimeSettings();
-        ownerModuleFlags.time = Boolean(t.enabled);
-        const inp = document.getElementById("ownerDeliveryTimeInput");
-        if (inp) inp.value = (t.slots || []).join(", ");
-      }
-      if (typeof getPaymentSettings === "function") {
-        const p = getPaymentSettings();
-        ownerModuleFlags.payment = Boolean(p.enabled);
-        const inp = document.getElementById("ownerPaymentMethodsInput");
-        if (inp) inp.value = (p.methods || []).join(", ");
-      }
-      syncOwnerModuleToggleButtons();
-    }
-
-    function saveOwnerCheckoutDeliverySettings() {
-      if (typeof setOwnerAddressSettings === "function") {
-        const areaVal = (document.getElementById("ownerServiceAreaInput")?.value || "").trim();
-        setOwnerAddressSettings({ enabled: ownerModuleFlags.address, serviceArea: areaVal });
-      }
-      if (typeof setOwnerDeliveryDaysSettings === "function") {
-        const daysRaw = (document.getElementById("ownerDeliveryDaysInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
-        setOwnerDeliveryDaysSettings({ enabled: ownerModuleFlags.days, activeDays: daysRaw });
-      }
-      if (typeof setOwnerDeliveryTimeSettings === "function") {
-        const slotsRaw = (document.getElementById("ownerDeliveryTimeInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
-        setOwnerDeliveryTimeSettings({ enabled: ownerModuleFlags.time, slots: slotsRaw });
-      }
-      if (typeof setOwnerPaymentSettings === "function") {
-        const methodsRaw = (document.getElementById("ownerPaymentMethodsInput")?.value || "").split(",").map((s) => s.trim()).filter(Boolean);
-        setOwnerPaymentSettings({ enabled: ownerModuleFlags.payment, methods: methodsRaw });
-      }
-      alert("Saved!");
-    }
-
     function renderOwnerFullReportAndStock() {
       if (typeof getOwnerRegisteredUsersReport === "function") {
         const uRep = getOwnerRegisteredUsersReport();
@@ -457,10 +340,7 @@
       }
     }
 
-    window.addEventListener("DOMContentLoaded", function () {
-      loadOwnerCheckoutDeliverySettingsUI();
-      renderOwnerFullReportAndStock();
-    });
+    window.addEventListener("DOMContentLoaded", renderOwnerFullReportAndStock);
   </script>
 </body>
 </html>
