@@ -1,6 +1,82 @@
 let activeFolderIdx = 0;
 let usersVisibleLimit = 10;
 
+const deliveryDaysControlState = {
+  ownerEnabled: true,
+  activeDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  selectedDay: "Mon"
+};
+
+function syncDeliveryDaysConfigFromStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data && data.deliveryDaysConfig && typeof data.deliveryDaysConfig === "object") {
+    if (typeof data.deliveryDaysConfig.enabled === "boolean") {
+      deliveryDaysControlState.ownerEnabled = data.deliveryDaysConfig.enabled;
+    }
+    if (Array.isArray(data.deliveryDaysConfig.activeDays)) {
+      deliveryDaysControlState.activeDays = [...data.deliveryDaysConfig.activeDays];
+    }
+    if (typeof data.deliveryDaysConfig.selectedDay === "string" && data.deliveryDaysConfig.selectedDay) {
+      deliveryDaysControlState.selectedDay = data.deliveryDaysConfig.selectedDay;
+    }
+  }
+  if (deliveryDaysControlState.activeDays.length > 0 && !deliveryDaysControlState.activeDays.includes(deliveryDaysControlState.selectedDay)) {
+    deliveryDaysControlState.selectedDay = deliveryDaysControlState.activeDays[0];
+  }
+}
+
+function saveDeliveryDaysConfigToStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data) {
+    data.deliveryDaysConfig = {
+      enabled: deliveryDaysControlState.ownerEnabled,
+      activeDays: [...deliveryDaysControlState.activeDays],
+      selectedDay: deliveryDaysControlState.selectedDay
+    };
+    if (typeof saveData === "function") {
+      saveData();
+    }
+  }
+}
+
+function setOwnerDeliveryDaysSettings({ enabled, activeDays } = {}) {
+  syncDeliveryDaysConfigFromStore();
+  if (typeof enabled === "boolean") {
+    deliveryDaysControlState.ownerEnabled = enabled;
+  }
+  if (Array.isArray(activeDays)) {
+    deliveryDaysControlState.activeDays = activeDays.map((d) => String(d).trim()).filter(Boolean);
+    if (deliveryDaysControlState.activeDays.length > 0 && !deliveryDaysControlState.activeDays.includes(deliveryDaysControlState.selectedDay)) {
+      deliveryDaysControlState.selectedDay = deliveryDaysControlState.activeDays[0];
+    }
+  }
+  saveDeliveryDaysConfigToStore();
+  return getDeliveryDaysSettings();
+}
+
+function selectUserDeliveryDay(day) {
+  syncDeliveryDaysConfigFromStore();
+  if (!deliveryDaysControlState.ownerEnabled) {
+    return false;
+  }
+  const cleanDay = String(day || "").trim();
+  if (!deliveryDaysControlState.activeDays.includes(cleanDay)) {
+    return false;
+  }
+  deliveryDaysControlState.selectedDay = cleanDay;
+  saveDeliveryDaysConfigToStore();
+  return true;
+}
+
+function getDeliveryDaysSettings() {
+  syncDeliveryDaysConfigFromStore();
+  return {
+    enabled: deliveryDaysControlState.ownerEnabled,
+    activeDays: [...deliveryDaysControlState.activeDays],
+    selectedDay: deliveryDaysControlState.selectedDay
+  };
+}
+
 function updateLimitsBadge() {
   const badge = document.getElementById("limitsSummaryBadge");
   if (badge) {
