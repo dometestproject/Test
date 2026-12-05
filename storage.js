@@ -278,7 +278,7 @@ function saveData() {
   }
 }
 
-// Owner Reporting & Inventory Helpers for owner.html
+// Owner Reporting & File Box Helpers
 function getOwnerRegisteredUsersReport() {
   const list = Array.isArray(storeData.activeUsers) ? [...storeData.activeUsers] : [];
   const cur = storeData.userProfile || {};
@@ -311,7 +311,7 @@ function getOwnerOrdersAndSalesReport() {
 
   orders.forEach((ord) => {
     const qty = Math.max(1, Number(ord.qty || 1));
-    const total = Number(ord.total || 0);
+    const total = Number(ord.total || ord.amount || 0);
     totalUnits += qty;
     totalSales += total;
 
@@ -375,6 +375,180 @@ function updateOwnerStoreItemStockAndInfo(sIdx, itemId, { name, priceText, inSto
 
   saveData();
   return true;
+}
+
+function getOwnerFileSummaryText(folder, idx) {
+  const uRep = getOwnerRegisteredUsersReport();
+  const oRep = getOwnerOrdersAndSalesReport();
+  const items = getOwnerAllStoreItems();
+
+  if (folder && folder.id === "users") {
+    return `Registered: ${uRep.totalRegistered} | Online: ${uRep.onlineCount}`;
+  }
+  if (folder && folder.id === "sales") {
+    return `Today: ₹${oRep.todaySales} | Total: ₹${oRep.totalSales}`;
+  }
+  if (folder && folder.id === "buyers") {
+    const lastOrd = oRep.orders[oRep.orders.length - 1];
+    return lastOrd
+      ? `Orders: ${oRep.totalOrders} | Last: ${lastOrd.customer || "Customer"} (${lastOrd.orderTime || ""})`
+      : `Orders: ${oRep.totalOrders} | No orders yet`;
+  }
+  if (folder && folder.id === "store") {
+    const outCount = items.filter((i) => !i.inStock).length;
+    return `Items: ${items.length} | Out of Stock: ${outCount}`;
+  }
+  const entriesCount = Array.isArray(folder && folder.entries) ? folder.entries.length : 0;
+  const latestEntry = entriesCount > 0 ? folder.entries[entriesCount - 1] : "No records";
+  return `Records (${idx + 1}): ${entriesCount} | ${latestEntry}`;
+}
+
+function renderOwnerFileBoxesBelowTopButtons() {
+  const grid = document.getElementById("ownerFoldersGrid");
+  if (!grid || typeof storeData === "undefined") return;
+
+  const folders = Array.isArray(storeData.ownerFolders) ? storeData.ownerFolders : [];
+  const limit = Math.max(1, Math.min(50, Number(storeData.ownerBoxLimit || folders.length || 6)));
+  const visibleFolders = folders.slice(0, limit);
+
+  const defaultNames = {
+    store: "Store Record",
+    users: "Users Record",
+    sales: "Sales Record",
+    buyers: "Orders Record"
+  };
+
+  grid.innerHTML = "";
+  visibleFolders.forEach((folder, idx) => {
+    const fileName = (folder && folder.customName && folder.customName.trim())
+      || (folder && folder.name && folder.name !== "Name" ? folder.name.trim() : "")
+      || defaultNames[folder && folder.id]
+      || `File ${idx + 1}`;
+
+    const card = document.createElement("div");
+    card.className = "folder-card";
+
+    const topRow = document.createElement("div");
+    topRow.className = "owner-file-box-top";
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = fileName;
+
+    const renameBtn = document.createElement("button");
+    renameBtn.type = "button";
+    renameBtn.className = "btn-secondary btn-compact owner-file-rename-btn";
+    renameBtn.textContent = "Rename";
+    renameBtn.onclick = (e) => {
+      e.stopPropagation();
+      const nextName = prompt("File Name:", fileName);
+      if (nextName && nextName.trim()) {
+        folder.name = nextName.trim();
+        folder.customName = nextName.trim();
+        saveData();
+        renderOwnerFileBoxesBelowTopButtons();
+      }
+    };
+
+    topRow.appendChild(nameSpan);
+    topRow.appendChild(renameBtn);
+
+    const recBox = document.createElement("div");
+    recBox.className = "owner-file-box-record";
+    recBox.textContent = getOwnerFileSummaryText(folder, idx);
+
+    card.onclick = () => {
+      const heading = document.getElementById("activeFolderHeading");
+      const detailBox = document.getElementById("ownerSelectedFileRecordBox");
+      if (heading) heading.textContent = fileName;
+      if (detailBox) detailBox.textContent = getOwnerFileSummaryText(folder, idx);
+      if (typeof selectOwnerFolder === "function") {
+        selectOwnerFolder(idx);
+      }
+    };
+
+    card.appendChild(topRow);
+    card.appendChild(recBox);
+    grid.appendChild(card);
+  });
+}
+
+function renderOwnerFullReportAndStock() {
+  renderOwnerFileBoxesBelowTopButtons();
+
+  const uRep = getOwnerRegisteredUsersReport();
+  const regEl = document.getElementById("reportRegisteredCount");
+  const onEl = document.getElementById("reportOnlineCount");
+  const listEl = document.getElementById("reportUsersList");
+  if (regEl) regEl.textContent = String(uRep.totalRegistered);
+  if (onEl) onEl.textContent = String(uRep.onlineCount);
+  if (listEl) {
+    listEl.innerHTML = "";
+    if (uRep.users.length === 0) {
+      listEl.innerHTML = `<div class="report-empty-msg">No registered users yet.</div>`;
+    } else {
+      uRep.users.forEach((u) => {
+        const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
+        const isOn = Boolean(u.isLoggedIn || (storeData.userProfile && storeData.userProfile.isLoggedIn && storeData.userProfile.phone === u.phone));
+        const row = document.createElement("div");
+        row.className = "report-row-card report-user-row";
+        row.innerHTML = `
+          <div>
+            <strong>${name}</strong> (${u.phone || "-"})<br/>
+            <span>Address: ${u.deliveryAddress || "-"}</span>
+          </div>
+          <span class="${isOn ? "report-status-online" : "report-status-offline"}">${isOn ? "ONLINE" : "OFFLINE"}</span>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+  }
+
+  const oRep = getOwnerOrdersAndSalesReport();
+  const todaySalesEl = document.getElementById("reportTodaySales");
+  const todayUnitsEl = document.getElementById("reportTodayUnits");
+  const totalSalesEl = document.getElementById("reportTotalSales");
+  const totalOrdersEl = document.getElementById("reportTotalOrders");
+  const ordersListEl = document.getElementById("reportOrdersList");
+
+  if (todaySalesEl) todaySalesEl.textContent = `₹${oRep.todaySales}`;
+  if (todayUnitsEl) todayUnitsEl.textContent = String(oRep.todayUnits);
+  if (totalSalesEl) totalSalesEl.textContent = `₹${oRep.totalSales}`;
+  if (totalOrdersEl) totalOrdersEl.textContent = String(oRep.totalOrders);
+
+  if (ordersListEl) {
+    ordersListEl.innerHTML = "";
+    if (oRep.orders.length === 0) {
+      ordersListEl.innerHTML = `<div class="report-empty-msg">No orders placed yet.</div>`;
+    } else {
+      [...oRep.orders].reverse().forEach((ord) => {
+        const row = document.createElement("div");
+        row.className = "report-row-card";
+        row.innerHTML = `
+          <div><strong>${ord.customer || "Customer"}</strong> (${ord.customerPhone || "-"}) — <strong>${ord.itemName}</strong> x${ord.qty || 1} = <strong>₹${ord.amount || ord.total || 0}</strong></div>
+          <div>Time: ${ord.orderDate || ""} ${ord.orderTime || ""} | Day: ${ord.deliveryDay || "-"} | Slot: ${ord.deliveryTimeSlot || "-"} | Pay: ${ord.paymentMethod || "-"}</div>
+          <div>Address: ${ord.deliveryAddress || "-"}</div>
+        `;
+        ordersListEl.appendChild(row);
+      });
+    }
+  }
+
+  const stockListEl = document.getElementById("reportStoreItemsStockList");
+  if (stockListEl) {
+    stockListEl.innerHTML = "";
+    const items = getOwnerAllStoreItems();
+    items.forEach((it) => {
+      const row = document.createElement("div");
+      row.className = "report-row-card report-user-row";
+      row.innerHTML = `
+        <div>
+          <strong>${it.name}</strong> (${it.sectionTitle}) — <span>${it.priceText || "₹" + it.price}</span>
+        </div>
+        <span class="${it.inStock ? "report-status-online" : "report-status-out"}">${it.inStock ? "In Stock" : "Out of Stock"}</span>
+      `;
+      stockListEl.appendChild(row);
+    });
+  }
 }
 
 function getForgotQuotaKey(phoneRaw) {
