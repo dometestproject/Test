@@ -60,6 +60,26 @@ function buildInitialData() {
     titleStyle: createDefaultTextStyle({ fontSize: 30, fontWeight: 700, color: STORE_NAME_COLORS[0] }),
     boxSizes: normalizeBoxSizes(DEFAULT_BOX_SIZES),
     authServices: normalizeAuthServicesConfig(DEFAULT_AUTH_SERVICES_CONFIG),
+    paymentConfig: {
+      enabled: true,
+      methods: ["UPI", "Card", "COD"],
+      selectedMethod: "UPI"
+    },
+    addressConfig: {
+      enabled: true,
+      serviceArea: "",
+      userAddress: ""
+    },
+    deliveryTimeConfig: {
+      enabled: true,
+      slots: ["09:00 - 12:00", "12:00 - 16:00", "16:00 - 20:00"],
+      selectedSlot: "09:00 - 12:00"
+    },
+    deliveryDaysConfig: {
+      enabled: true,
+      activeDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      selectedDay: "Mon"
+    },
     themeColor: DEFAULT_THEME_COLOR,
     coverImg: "",
     coverSlots: [""],
@@ -110,6 +130,54 @@ function normalizeStoreData(raw) {
   data.userProfile.age = normalizeValidAgeValue(data.userProfile.age || "");
 
   data.authServices = normalizeAuthServicesConfig(data.authServices);
+
+  data.paymentConfig =
+    data.paymentConfig && typeof data.paymentConfig === "object"
+      ? {
+          enabled: typeof data.paymentConfig.enabled === "boolean" ? data.paymentConfig.enabled : base.paymentConfig.enabled,
+          methods: Array.isArray(data.paymentConfig.methods) && data.paymentConfig.methods.length > 0
+            ? [...data.paymentConfig.methods]
+            : [...base.paymentConfig.methods],
+          selectedMethod: typeof data.paymentConfig.selectedMethod === "string" && data.paymentConfig.selectedMethod
+            ? data.paymentConfig.selectedMethod
+            : base.paymentConfig.selectedMethod
+        }
+      : { ...base.paymentConfig, methods: [...base.paymentConfig.methods] };
+
+  data.addressConfig =
+    data.addressConfig && typeof data.addressConfig === "object"
+      ? {
+          enabled: typeof data.addressConfig.enabled === "boolean" ? data.addressConfig.enabled : base.addressConfig.enabled,
+          serviceArea: typeof data.addressConfig.serviceArea === "string" ? data.addressConfig.serviceArea : "",
+          userAddress: typeof data.addressConfig.userAddress === "string" ? data.addressConfig.userAddress : ""
+        }
+      : { ...base.addressConfig };
+
+  data.deliveryTimeConfig =
+    data.deliveryTimeConfig && typeof data.deliveryTimeConfig === "object"
+      ? {
+          enabled: typeof data.deliveryTimeConfig.enabled === "boolean" ? data.deliveryTimeConfig.enabled : base.deliveryTimeConfig.enabled,
+          slots: Array.isArray(data.deliveryTimeConfig.slots) && data.deliveryTimeConfig.slots.length > 0
+            ? [...data.deliveryTimeConfig.slots]
+            : [...base.deliveryTimeConfig.slots],
+          selectedSlot: typeof data.deliveryTimeConfig.selectedSlot === "string" && data.deliveryTimeConfig.selectedSlot
+            ? data.deliveryTimeConfig.selectedSlot
+            : base.deliveryTimeConfig.selectedSlot
+        }
+      : { ...base.deliveryTimeConfig, slots: [...base.deliveryTimeConfig.slots] };
+
+  data.deliveryDaysConfig =
+    data.deliveryDaysConfig && typeof data.deliveryDaysConfig === "object"
+      ? {
+          enabled: typeof data.deliveryDaysConfig.enabled === "boolean" ? data.deliveryDaysConfig.enabled : base.deliveryDaysConfig.enabled,
+          activeDays: Array.isArray(data.deliveryDaysConfig.activeDays)
+            ? [...data.deliveryDaysConfig.activeDays]
+            : [...base.deliveryDaysConfig.activeDays],
+          selectedDay: typeof data.deliveryDaysConfig.selectedDay === "string" && data.deliveryDaysConfig.selectedDay
+            ? data.deliveryDaysConfig.selectedDay
+            : base.deliveryDaysConfig.selectedDay
+        }
+      : { ...base.deliveryDaysConfig, activeDays: [...base.deliveryDaysConfig.activeDays] };
 
   if (!Array.isArray(data.ownerFolders) || data.ownerFolders.length < 14) {
     data.ownerFolders = base.ownerFolders;
