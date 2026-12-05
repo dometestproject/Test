@@ -86,6 +86,12 @@ function openOrderModal(sectionIdx, itemId) {
   const data = getWorkingStoreData();
   const item = data.sections[sectionIdx]?.items.find((i) => i.id === itemId);
   if (!item) return;
+
+  if (item.inStock === false) {
+    alert("यह सामान अभी उपलब्ध नहीं है (Out of Stock)।");
+    return;
+  }
+
   activeOrderItem = item;
   const priceDisplay = formatItemPriceDisplay(item);
   document.getElementById("modalItemTitle").textContent = item.name !== undefined && item.name !== null && String(item.name).length > 0
@@ -135,6 +141,11 @@ function confirmOrder() {
     return;
   }
 
+  if (activeOrderItem.inStock === false) {
+    alert("यह सामान अभी उपलब्ध नहीं है (Out of Stock)।");
+    return;
+  }
+
   const up = storeData.userProfile || {};
   const loggedInUser = Boolean(up.isLoggedIn && up.otpVerified);
   const defaultName = loggedInUser ? ([up.firstName, up.surname].filter(Boolean).join(" ") || "Customer") : "Customer";
@@ -147,7 +158,24 @@ function confirmOrder() {
     ? String(activeOrderItem.name)
     : "Item";
 
+  const meta = typeof buildOrderCheckoutMeta === "function" ? buildOrderCheckoutMeta() : {};
+  const domAddr = (document.getElementById("userOrderAddressInput")?.value || "").trim();
+  const domDay = (document.getElementById("userOrderDaySelect")?.value || "").trim();
+  const domTime = (document.getElementById("userOrderTimeSelect")?.value || "").trim();
+  const domPay = (document.getElementById("userOrderPaymentSelect")?.value || "").trim();
+
+  const finalDeliveryAddress = domAddr || meta.deliveryAddress || (up.deliveryAddress || "");
+  const finalDeliveryDay = domDay || meta.deliveryDay || "";
+  const finalDeliveryTimeSlot = domTime || meta.deliveryTimeSlot || "";
+  const finalPaymentMethod = domPay || meta.paymentMethod || paymentControlState.selectedMethod;
+
+  const now = new Date();
+  const createdAtIso = now.toISOString();
+  const orderTimeFormatted = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const orderDateFormatted = now.toLocaleDateString("en-IN");
+
   const orderRecord = {
+    orderId: `ORD-${Date.now()}`,
     customer,
     customerPhone: loggedInUser ? (up.phone || "") : "",
     otpVerified: loggedInUser,
@@ -157,9 +185,17 @@ function confirmOrder() {
     itemPrice: unitPrice,
     itemPriceText: formatItemPriceDisplay(activeOrderItem),
     itemImg: activeOrderItem.img || "",
-    paymentMethod: paymentControlState.selectedMethod,
+    paymentMethod: finalPaymentMethod,
+    deliveryAddress: finalDeliveryAddress,
+    serviceArea: meta.serviceArea || "",
+    deliveryDay: finalDeliveryDay,
+    deliveryTimeSlot: finalDeliveryTimeSlot,
+    createdAt: createdAtIso,
+    orderDate: orderDateFormatted,
+    orderTime: orderTimeFormatted,
     qty,
-    amount
+    amount,
+    total: amount
   };
 
   if (typeof isServiceActive === "function" && isServiceActive("payment")) {
