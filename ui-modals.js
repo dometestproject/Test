@@ -940,6 +940,7 @@ function populateRegistrationFieldsFromProfile(profileObj) {
   const genEl = document.getElementById("userGender");
   const phoneEl = document.getElementById("userPhone");
   const passEl = document.getElementById("userPassword");
+  const regAddrEl = document.getElementById("regUserAddressInput");
 
   if (firstEl) firstEl.value = activeSession ? (up.firstName || "") : "";
   if (surEl) surEl.value = activeSession ? (up.surname || "") : "";
@@ -948,6 +949,9 @@ function populateRegistrationFieldsFromProfile(profileObj) {
   if (phoneEl) phoneEl.value = activeSession ? extractIndianTenDigits(up.phone || "") : "";
   if (passEl) {
     passEl.value = activeSession ? normalizePasswordValue(up.password || "") : "";
+  }
+  if (regAddrEl && typeof getAddressSettings === "function") {
+    regAddrEl.value = getAddressSettings().userAddress || "";
   }
   resetEyeButtonToHidden("userPassword", "toggleUserPasswordEyeBtn");
 
@@ -980,6 +984,9 @@ function openRegistrationPopup() {
   isProfileEditUnlocked = false;
 
   populateRegistrationFieldsFromProfile(up);
+  if (typeof window.syncRegistrationAddressField === "function") {
+    window.syncRegistrationAddressField();
+  }
 
   const otpInput = document.getElementById("userOtpInput");
   if (otpInput) {
@@ -2205,6 +2212,11 @@ function saveUserProfile() {
   const enteredPassword = passEl ? normalizePasswordValue(passEl.value) : normalizePasswordValue(prevProfile.password || "");
   const phoneToSave = formatIndianPhoneWithPrefix(enteredPhone);
   const linkedList = Array.isArray(prevProfile.linkedProviders) ? [...prevProfile.linkedProviders] : (prevProfile.provider ? [prevProfile.provider] : []);
+
+  const regAddrEl = document.getElementById("regUserAddressInput");
+  if (regAddrEl && typeof setUserAddressSelection === "function") {
+    setUserAddressSelection(regAddrEl.value);
+  }
 
   const updatedProfile = {
     ...prevProfile,
