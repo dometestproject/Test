@@ -29,8 +29,7 @@ body[data-page="owner"] .top-bar {
 .owner-bar-btn {
   border: none;
   border-radius: 14px;
-  padding: 16px;
-  color: #ffffff;
+  padding: 18px 12px;
   background: var(--owner-big-box-color, var(--primary, #ff631c));
   display: flex;
   align-items: center;
@@ -40,10 +39,12 @@ body[data-page="owner"] .top-bar {
   transition: background-color 0.2s ease;
 }
 
-.bar-plus-center {
-  font-size: 1.8rem;
-  font-weight: 700;
-  line-height: 1;
+.big-box-black-label {
+  color: #000000;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.25;
 }
 
 .clean-boxes-grid {
@@ -57,50 +58,54 @@ body[data-page="owner"] .top-bar {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 10px;
-  min-height: 120px;
+  padding: 16px 12px;
+  min-height: 82px;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
   box-sizing: border-box;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.owner-file-box-top {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.86rem;
+.folder-card:hover,
+.folder-card:active {
+  background: #f8fafc;
+  border-color: var(--owner-big-box-color, var(--primary));
+}
+
+.folder-card-title {
+  font-size: 0.88rem;
   font-weight: 800;
   color: var(--text);
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
+  line-height: 1.3;
+  word-break: break-word;
 }
 
 .owner-box-list {
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 220px;
+  gap: 8px;
+  max-height: 340px;
   overflow-y: auto;
+  margin-top: 8px;
   scrollbar-width: thin;
 }
 
 .owner-list-item {
   background: #f8fafc;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 6px 8px;
-  font-size: 0.76rem;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
   color: var(--text);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   line-height: 1.35;
   word-break: break-word;
 }
@@ -115,8 +120,8 @@ body[data-page="owner"] .top-bar {
 }
 
 .owner-mini-avatar {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
   object-fit: cover;
   background: #e2e8f0;
@@ -124,16 +129,16 @@ body[data-page="owner"] .top-bar {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
 }
 
 .owner-mini-thumb {
-  width: 30px;
-  height: 30px;
-  border-radius: 6px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
   object-fit: cover;
   background: #e2e8f0;
   flex-shrink: 0;
@@ -149,8 +154,9 @@ body[data-page="owner"] .top-bar {
 }
 
 .owner-empty-text {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--muted);
+  padding: 6px 0;
 }
 
 .readonly-modal-body {
