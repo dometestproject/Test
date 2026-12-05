@@ -1,3 +1,48 @@
+function openInspectItemPopupFromOwner() {
+  if (typeof openOrderModal !== "function") return;
+
+  const data =
+    typeof getWorkingStoreData === "function"
+      ? getWorkingStoreData()
+      : typeof storeData !== "undefined"
+        ? storeData
+        : null;
+
+  if (!data || !Array.isArray(data.sections)) return;
+
+  let targetId = "";
+  try {
+    const params = new URLSearchParams(window.location.search);
+    targetId = (params.get("inspectItem") || "").trim();
+    if (!targetId) {
+      targetId = (localStorage.getItem("ownerInspectItemId") || "").trim();
+    }
+  } catch (err) {}
+
+  if (!targetId) return;
+
+  for (let sIdx = 0; sIdx < data.sections.length; sIdx++) {
+    const sec = data.sections[sIdx];
+    const items = Array.isArray(sec && sec.items) ? sec.items : [];
+    const foundItem = items.find((it) => String(it.id) === targetId);
+
+    if (foundItem) {
+      try {
+        localStorage.removeItem("ownerInspectItemId");
+      } catch (err) {}
+
+      if (typeof renderSections === "function") {
+        renderSections();
+      }
+
+      setTimeout(() => {
+        openOrderModal(sIdx, foundItem.id);
+      }, 120);
+      break;
+    }
+  }
+}
+
 (function syncPinModalScrollLock() {
   function isAnyPinModalOpen() {
     const pinModal = document.getElementById("pinModal");
@@ -155,20 +200,68 @@
   }
 })();
 
-populateAgeDropdownList();
-initPasswordEightCharGuards();
-syncSendOtpVisibilityOnPassword();
-cleanPopupLabelsAndTitles();
+function initStoreApp() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : storeData;
+  if (data && data.themeColor && typeof applyThemeColor === "function") {
+    applyThemeColor(data.themeColor);
+  }
+
+  if (typeof populateAgeDropdownList === "function") populateAgeDropdownList();
+  if (typeof initPasswordEightCharGuards === "function") initPasswordEightCharGuards();
+  if (typeof syncSendOtpVisibilityOnPassword === "function") syncSendOtpVisibilityOnPassword();
+  if (typeof cleanPopupLabelsAndTitles === "function") cleanPopupLabelsAndTitles();
+
+  const currentPage = document.body ? document.body.getAttribute("data-page") : "";
+  if (currentPage === "store") {
+    if (OWNER_EDIT_MODE && !draftStoreData) initDraftStoreData();
+    if (typeof renderHeader === "function") renderHeader();
+    if (typeof renderSections === "function") renderSections();
+    if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+    if (OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
+      attachOwnerStoreEditHandlers();
+    }
+    openInspectItemPopupFromOwner();
+  } else if (currentPage === "profile") {
+    if (typeof openRegistrationPopup === "function") openRegistrationPopup();
+    if (typeof window.syncRegistrationAddressField === "function") {
+      window.syncRegistrationAddressField();
+    }
+  } else if (currentPage === "owner") {
+    if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+    let alreadyVerified = false;
+    try {
+      if (sessionStorage.getItem("ownerPinVerifiedForNextPage") === "1") {
+        alreadyVerified = true;
+        sessionStorage.removeItem("ownerPinVerifiedForNextPage");
+      }
+    } catch (err) {}
+
+    if (alreadyVerified) {
+      const pinModal = document.getElementById("pinModal");
+      if (pinModal) pinModal.classList.remove("active");
+      const panel = document.getElementById("ownerPanel");
+      if (panel) panel.classList.add("active");
+      if (typeof renderOwnerWorkspace === "function") renderOwnerWorkspace();
+    } else {
+      const pinModal = document.getElementById("pinModal");
+      if (pinModal) pinModal.classList.add("active");
+    }
+  }
+
+  if (typeof window.syncPinModalScrollLock === "function") {
+    window.syncPinModalScrollLock();
+  }
+}
 
 window.addEventListener("storage", () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (parsed) storeData = normalizeStoreData(parsed);
   } catch (err) {}
-  renderHeader();
-  renderSections();
-  applyBoxSizeStyles();
-  cleanPopupLabelsAndTitles();
+  if (typeof renderHeader === "function") renderHeader();
+  if (typeof renderSections === "function") renderSections();
+  if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+  if (typeof cleanPopupLabelsAndTitles === "function") cleanPopupLabelsAndTitles();
   if (typeof window.syncRegistrationAddressField === "function") {
     window.syncRegistrationAddressField();
   }
@@ -183,44 +276,10 @@ window.addEventListener("storage", () => {
   }
 });
 
-const currentPage = document.body ? document.body.getAttribute("data-page") : "";
-if (currentPage === "store") {
-  if (OWNER_EDIT_MODE && !draftStoreData) initDraftStoreData();
-  renderHeader();
-  renderSections();
-  applyBoxSizeStyles();
-  if (OWNER_EDIT_MODE && typeof attachOwnerStoreEditHandlers === "function") {
-    attachOwnerStoreEditHandlers();
-  }
-} else if (currentPage === "profile") {
-  openRegistrationPopup();
-  if (typeof window.syncRegistrationAddressField === "function") {
-    window.syncRegistrationAddressField();
-  }
-} else if (currentPage === "owner") {
-  applyBoxSizeStyles();
-  let alreadyVerified = false;
-  try {
-    if (sessionStorage.getItem("ownerPinVerifiedForNextPage") === "1") {
-      alreadyVerified = true;
-      sessionStorage.removeItem("ownerPinVerifiedForNextPage");
-    }
-  } catch (err) {}
-
-  if (alreadyVerified) {
-    const pinModal = document.getElementById("pinModal");
-    if (pinModal) pinModal.classList.remove("active");
-    const panel = document.getElementById("ownerPanel");
-    if (panel) panel.classList.add("active");
-    if (typeof renderOwnerWorkspace === "function") renderOwnerWorkspace();
-  } else {
-    const pinModal = document.getElementById("pinModal");
-    if (pinModal) pinModal.classList.add("active");
-  }
-}
-
-if (typeof window.syncPinModalScrollLock === "function") {
-  window.syncPinModalScrollLock();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initStoreApp, { once: true });
+} else {
+  initStoreApp();
 }
 
 (function attachUsersManagePinPopup() {
