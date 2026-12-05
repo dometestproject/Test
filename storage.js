@@ -35,7 +35,6 @@ function buildInitialData() {
     { id: "orders", name: "Orders & Buyers", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
     { id: "sold", name: "Sold Items", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
     { id: "dailySales", name: "Daily Sales", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
-    { id: "newUsers", name: "New Users", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
     { id: "registeredUsers", name: "Registered Users", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" }
   ];
 
@@ -76,7 +75,7 @@ function buildInitialData() {
     coverSlots: [""],
     coverHeight: null,
     coverSlotsLimit: MAX_COVER_SLOTS,
-    ownerBoxLimit: 5,
+    ownerBoxLimit: 4,
     indexBoxLimit: MAX_INDEX_BOXES,
     ownerExtraBoxes: [],
     ownerUserBoxes: [],
@@ -211,7 +210,7 @@ function normalizeStoreData(raw) {
     data.coverSlots = [data.coverImg || ""];
   }
   if (!data.coverSlotsLimit) data.coverSlotsLimit = MAX_COVER_SLOTS;
-  data.ownerBoxLimit = 5;
+  data.ownerBoxLimit = 4;
   if (!data.indexBoxLimit) data.indexBoxLimit = MAX_INDEX_BOXES;
   if (!Array.isArray(data.ownerExtraBoxes)) data.ownerExtraBoxes = [];
   if (!Array.isArray(data.ownerUserBoxes)) data.ownerUserBoxes = [];
@@ -487,36 +486,6 @@ function openOwnerCategoryListModal(categoryKey) {
         const row = document.createElement("div");
         row.className = "owner-list-item";
         row.innerHTML = `<span>${d.dateLabel}</span><strong>₹${d.totalAmount}</strong>`;
-        bodyEl.appendChild(row);
-      });
-    }
-  } else if (categoryKey === "newUsers") {
-    titleEl.textContent = "New Users";
-    const recentUsers = allUsers.slice(0, 10);
-    if (recentUsers.length === 0) {
-      bodyEl.innerHTML = `<div class="owner-empty-text">No new users yet.</div>`;
-    } else {
-      recentUsers.forEach((u) => {
-        const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
-        const row = document.createElement("div");
-        row.className = "owner-list-item owner-click-link";
-        row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:8px;">
-            ${u.photo ? `<img src="${u.photo}" alt="" class="owner-mini-avatar" />` : `<span class="owner-mini-avatar">${name.charAt(0).toUpperCase()}</span>`}
-            <span>${name}</span>
-          </div>
-        `;
-        row.onclick = () => {
-          openOwnerReadOnlyModal(
-            "New User Details (View Only)",
-            `
-              ${u.photo ? `<img src="${u.photo}" alt="" class="readonly-photo-view" />` : ""}
-              <div><strong>Name:</strong> ${name}</div>
-              <div><strong>Phone:</strong> ${u.phone || "-"}</div>
-              <div><strong>Address:</strong> ${u.deliveryAddress || "-"}</div>
-            `
-          );
-        };
         bodyEl.appendChild(row);
       });
     }
