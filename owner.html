@@ -33,131 +33,70 @@
   <!-- Main Owner Page -->
   <main class="owner-panel" id="ownerPanel">
 
-    <!-- Top Two Boxes with Center '+' Sign Only -->
+    <!-- Top Two Big Boxes: Box 1 -> Store Editor (owner-edit.js), Box 2 -> Online Users -->
     <div class="owner-top-two-bars">
-      <button type="button" class="owner-bar-btn bar-user" onclick="window.location.href='index.html?ownerEdit=1'" title="Store Edit">
+      <button type="button" id="ownerBigBoxEditorBtn" class="owner-bar-btn bar-user" onclick="window.location.href='index.html?ownerEdit=1'" title="Store Editor">
         <span class="bar-plus-center">+</span>
       </button>
-      <button type="button" class="owner-bar-btn bar-expand" onclick="openExpandLimitsModal()" title="Limits">
+      <button type="button" id="ownerBigBoxOnlineBtn" class="owner-bar-btn bar-expand" onclick="openOnlineUsersModal()" title="Online Users">
         <span class="bar-plus-center">+</span>
       </button>
     </div>
 
-    <!-- Boxes Directly Below Top Two Buttons: File Name on Top + File Record Inside -->
-    <div class="clean-boxes-grid" id="ownerFoldersGrid"></div>
+    <!-- 5 Dedicated Professional Boxes (No Extra Boxes) -->
+    <div class="clean-boxes-grid" id="ownerFiveBoxesGrid">
 
-    <!-- Selected File Record Box -->
-    <section class="folder-details-wrap" id="ownerFolderDetailsWrap">
-      <h4 id="activeFolderHeading" class="folder-detail-heading"></h4>
-      <div id="ownerSelectedFileRecordBox" class="selected-file-record-box"></div>
-
-      <!-- Active Users Tab -->
-      <div class="folder-tab-pane" id="tabActiveUsers">
-        <div class="stat-box">
-          <div class="stat-num" id="activeUsersCount">0</div>
-          <div class="stat-label">Active Users</div>
+      <!-- 1. Orders & Buyers -->
+      <div class="folder-card" data-box-key="orders">
+        <div class="owner-file-box-top">
+          <span>Orders &amp; Buyers</span>
         </div>
-        <div class="pane-action-row">
-          <button type="button" class="btn-secondary btn-compact" id="toggleUsersBtn" onclick="toggleUsersList()">View List</button>
-        </div>
-        <div id="activeUsersListWrap" class="users-list-wrap">
-          <div id="activeUsersList"></div>
-          <button type="button" class="btn-secondary btn-compact load-more-btn" id="loadMoreUsersBtn" onclick="loadMoreUsers()">Load More</button>
-        </div>
+        <div id="ownerBoxOrdersList" class="owner-box-list"></div>
       </div>
 
-      <!-- Sold Items Tab -->
-      <div class="folder-tab-pane" id="tabSoldItems">
-        <div class="two-stat-row">
-          <div class="stat-box flex-fill">
-            <div class="stat-num" id="statSold">0</div>
-            <div class="stat-label">Sold Units</div>
-          </div>
-          <div class="stat-box flex-fill">
-            <div class="stat-num" id="statRevenue">₹0</div>
-            <div class="stat-label">Total Sales</div>
-          </div>
+      <!-- 2. Sold Items -->
+      <div class="folder-card" data-box-key="sold">
+        <div class="owner-file-box-top">
+          <span>Sold Items</span>
         </div>
-        <div id="soldItemsList"></div>
+        <div id="ownerBoxSoldList" class="owner-box-list"></div>
       </div>
 
-      <!-- Buyers / Orders Tab -->
-      <div class="folder-tab-pane" id="tabBuyers">
-        <div class="stat-box single-stat-gap">
-          <div class="stat-num" id="statOrders">0</div>
-          <div class="stat-label">Total Orders</div>
+      <!-- 3. Daily Sales -->
+      <div class="folder-card" data-box-key="dailySales">
+        <div class="owner-file-box-top">
+          <span>Daily Sales</span>
         </div>
-        <div id="buyersList"></div>
+        <div id="ownerBoxDailySalesList" class="owner-box-list"></div>
       </div>
 
-      <!-- Custom Folder Tab -->
-      <div class="folder-tab-pane" id="tabCustomFolder">
-        <div class="custom-entry-row">
-          <input type="text" id="customEntryInput" placeholder="Add entry..." class="flex-fill" />
-          <button type="button" class="btn-primary btn-compact" onclick="addCustomFolderEntry()">Add</button>
+      <!-- 4. New Users -->
+      <div class="folder-card" data-box-key="newUsers">
+        <div class="owner-file-box-top">
+          <span>New Users</span>
         </div>
-        <div id="customFolderEntriesList"></div>
-      </div>
-    </section>
-
-    <!-- Owner Live Store Report -->
-    <section id="ownerLiveReportCenter" class="owner-live-report-section">
-      <div class="report-header-bar">
-        <span class="report-main-title">Owner Live Report</span>
-        <button type="button" class="btn-secondary btn-compact" onclick="renderOwnerFullReportAndStock()">Refresh</button>
+        <div id="ownerBoxNewUsersList" class="owner-box-list"></div>
       </div>
 
-      <div class="report-stats-grid">
-        <div class="stat-box">
-          <div class="stat-num" id="reportRegisteredCount">0</div>
-          <div class="stat-label">Registered Users</div>
+      <!-- 5. Registered Users -->
+      <div class="folder-card" data-box-key="registeredUsers">
+        <div class="owner-file-box-top">
+          <span>Registered Users</span>
         </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportOnlineCount">0</div>
-          <div class="stat-label">Online Now</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportTodaySales">₹0</div>
-          <div class="stat-label">Today's Sales (<span id="reportTodayUnits">0</span> units)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportTotalSales">₹0</div>
-          <div class="stat-label">Total Sales (<span id="reportTotalOrders">0</span> orders)</div>
-        </div>
+        <div id="ownerBoxRegisteredUsersList" class="owner-box-list"></div>
       </div>
 
-      <div class="report-sub-card">
-        <div class="report-sub-title">Registered Users &amp; Online Status</div>
-        <div id="reportUsersList" class="report-scroll-list report-users-scroll"></div>
-      </div>
-
-      <div class="report-sub-card">
-        <div class="report-sub-title">Orders, Buyers &amp; Time Report</div>
-        <div id="reportOrdersList" class="report-scroll-list report-orders-scroll"></div>
-      </div>
-    </section>
+    </div>
 
   </main>
 
-  <!-- Expand Limits Modal -->
-  <div class="modal-backdrop z-70" id="expandLimitsModal">
-    <div class="modal-card modal-wide">
-      <h3>Limits</h3>
-      <div class="field">
-        <label>Owner Boxes (Max 50)</label>
-        <input type="number" id="ownerBoxLimitInput" min="1" max="50" />
-      </div>
-      <div class="field">
-        <label>Store Boxes (Max 50)</label>
-        <input type="number" id="indexBoxLimitInput" min="0" max="50" />
-      </div>
-      <div class="field">
-        <label>Cover Photos (Max 10 — Default 1)</label>
-        <input type="number" id="coverSlotsLimitInput" min="1" max="10" />
-      </div>
+  <!-- Read-Only Inspection Modal (View Only - No Edit) -->
+  <div class="modal-backdrop z-75" id="ownerReadOnlyModal">
+    <div class="modal-card modal-narrow">
+      <h3 id="ownerReadOnlyTitle">Details</h3>
+      <div id="ownerReadOnlyBody" class="readonly-modal-body"></div>
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" onclick="closeExpandLimitsModal()">Cancel</button>
-        <button type="button" class="btn-primary" onclick="saveExpandLimits()">Save</button>
+        <button type="button" class="btn-secondary" onclick="closeOwnerReadOnlyModal()">Close</button>
       </div>
     </div>
   </div>
@@ -174,12 +113,5 @@
   <script src="ui-modals.js"></script>
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
-  <script>
-    window.addEventListener("DOMContentLoaded", function () {
-      if (typeof renderOwnerFullReportAndStock === "function") {
-        renderOwnerFullReportAndStock();
-      }
-    });
-  </script>
 </body>
 </html>
