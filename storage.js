@@ -11,7 +11,8 @@ function buildInitialData() {
         priceFontSize: null,
         priceColor: null,
         img: "",
-        nameStyle: null
+        nameStyle: null,
+        inStock: true
       });
     }
     return {
@@ -185,6 +186,14 @@ function normalizeStoreData(raw) {
   if (!Array.isArray(data.activeUsers)) data.activeUsers = [];
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.sections) || data.sections.length === 0) data.sections = base.sections;
+  data.sections.forEach((sec) => {
+    if (!sec || !Array.isArray(sec.items)) return;
+    sec.items.forEach((it) => {
+      if (typeof it.inStock !== "boolean") {
+        it.inStock = true;
+      }
+    });
+  });
   if (!data.themeColor) data.themeColor = DEFAULT_THEME_COLOR;
   if (!data.titlePos || typeof data.titlePos.x !== "number" || typeof data.titlePos.y !== "number") {
     data.titlePos = { x: 0, y: 0 };
@@ -267,6 +276,105 @@ function saveData() {
   } catch (err) {
     alert("Storage full. Remove some photos or items.");
   }
+}
+
+// Owner Reporting & Inventory Helpers for owner.html
+function getOwnerRegisteredUsersReport() {
+  const list = Array.isArray(storeData.activeUsers) ? [...storeData.activeUsers] : [];
+  const cur = storeData.userProfile || {};
+  if (cur.otpVerified && cur.phone) {
+    const exists = list.some((u) => formatIndianPhoneWithPrefix(u.phone || "") === cur.phone);
+    if (!exists) {
+      list.unshift({ ...cur });
+    }
+  }
+  const onlineCount = list.filter((u) => {
+    const isCurOnline = Boolean(cur.isLoggedIn && cur.phone && formatIndianPhoneWithPrefix(u.phone || "") === cur.phone);
+    return Boolean(u.isLoggedIn || isCurOnline);
+  }).length;
+
+  return {
+    totalRegistered: list.length,
+    onlineCount,
+    users: list
+  };
+}
+
+function getOwnerOrdersAndSalesReport() {
+  const orders = Array.isArray(storeData.orders) ? [...storeData.orders] : [];
+  const todayKey = new Date().toISOString().slice(0, 10);
+
+  let totalUnits = 0;
+  let totalSales = 0;
+  let todayUnits = 0;
+  let todaySales = 0;
+
+  orders.forEach((ord) => {
+    const qty = Math.max(1, Number(ord.qty || 1));
+    const total = Number(ord.total || 0);
+    totalUnits += qty;
+    totalSales += total;
+
+    const createdAt = ord.createdAt || ord.time || "";
+    const orderDateKey = String(createdAt).slice(0, 10);
+    const isToday = orderDateKey === todayKey || (ord.createdAt && new Date(ord.createdAt).toISOString().slice(0, 10) === todayKey);
+    if (isToday) {
+      todayUnits += qty;
+      todaySales += total;
+    }
+  });
+
+  return {
+    totalOrders: orders.length,
+    totalUnits,
+    totalSales,
+    todayUnits,
+    todaySales,
+    orders
+  };
+}
+
+function getOwnerAllStoreItems() {
+  const result = [];
+  const sections = Array.isArray(storeData.sections) ? storeData.sections : [];
+  sections.forEach((sec, sIdx) => {
+    const items = Array.isArray(sec.items) ? sec.items : [];
+    items.forEach((it, iIdx) => {
+      result.push({
+        sIdx,
+        iIdx,
+        id: it.id,
+        sectionTitle: sec.title || `Row ${sIdx + 1}`,
+        name: it.name || "Item",
+        price: Number(it.price || 0),
+        priceText: formatItemPriceDisplay(it),
+        inStock: it.inStock !== false
+      });
+    });
+  });
+  return result;
+}
+
+function updateOwnerStoreItemStockAndInfo(sIdx, itemId, { name, priceText, inStock }) {
+  const sec = storeData.sections && storeData.sections[sIdx];
+  if (!sec || !Array.isArray(sec.items)) return false;
+  const item = sec.items.find((i) => i.id === itemId);
+  if (!item) return false;
+
+  if (typeof name === "string" && name.trim()) {
+    item.name = name.trim();
+  }
+  if (typeof priceText === "string" && priceText.trim()) {
+    item.priceText = priceText.trim();
+    const numMatch = item.priceText.match(/(\d+(?:\.\d+)?)/);
+    item.price = numMatch ? Number(numMatch[1]) : 0;
+  }
+  if (typeof inStock === "boolean") {
+    item.inStock = inStock;
+  }
+
+  saveData();
+  return true;
 }
 
 function getForgotQuotaKey(phoneRaw) {
