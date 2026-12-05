@@ -375,12 +375,28 @@ function openOnlineUsersModal() {
   openOwnerReadOnlyModal("Online Users", wrap);
 }
 
-function jumpToStoreItemPopup(itemId) {
-  if (!itemId) return;
+function jumpToStoreItemPopup(itemId, itemName = "") {
+  const sections = Array.isArray(storeData.sections) ? storeData.sections : [];
+  let resolvedId = itemId ? String(itemId) : "";
+
+  if (!resolvedId && itemName) {
+    for (let sIdx = 0; sIdx < sections.length; sIdx++) {
+      const items = Array.isArray(sections[sIdx].items) ? sections[sIdx].items : [];
+      const found = items.find((it) => String(it.name || "").trim() === String(itemName).trim());
+      if (found) {
+        resolvedId = String(found.id);
+        break;
+      }
+    }
+  }
+
+  if (!resolvedId) return;
+
   try {
-    localStorage.setItem("ownerInspectItemId", String(itemId));
+    localStorage.setItem("ownerInspectItemId", resolvedId);
   } catch (err) {}
-  window.location.href = `index.html?inspectItem=${encodeURIComponent(String(itemId))}`;
+
+  window.location.href = `index.html?inspectItem=${encodeURIComponent(resolvedId)}`;
 }
 
 function openOwnerCategoryListModal(categoryKey) {
@@ -448,7 +464,7 @@ function openOwnerCategoryListModal(categoryKey) {
         const itemLink = document.createElement("div");
         itemLink.className = "owner-click-link";
         itemLink.textContent = ord.itemName || "Item";
-        itemLink.onclick = () => jumpToStoreItemPopup(ord.itemId);
+        itemLink.onclick = () => jumpToStoreItemPopup(ord.itemId, ord.itemName);
 
         const meta = document.createElement("div");
         meta.textContent = `₹${ord.amount || ord.total || 0} • ${ord.orderDate || ""} ${ord.orderTime || ""}`;
