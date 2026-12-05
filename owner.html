@@ -27,19 +27,45 @@
     }
     body[data-page="owner"] .clean-boxes-grid {
       display: grid !important;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 10px !important;
       width: 100% !important;
+      margin-bottom: 12px !important;
     }
     body[data-page="owner"] .folder-card {
-      min-height: 76px !important;
+      min-height: 88px !important;
       background: #ffffff !important;
       border: 1px solid #e5e7eb !important;
       border-radius: 14px !important;
-      padding: 10px 8px !important;
+      padding: 10px !important;
       display: flex !important;
-      align-items: center !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
       justify-content: space-between !important;
+      gap: 6px !important;
+      box-sizing: border-box !important;
+    }
+    .owner-file-box-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .owner-file-box-record {
+      width: 100%;
+      font-size: 0.75rem;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      box-sizing: border-box;
+      line-height: 1.35;
+      word-break: break-word;
     }
   </style>
 </head>
@@ -78,57 +104,13 @@
       </button>
     </div>
 
-    <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock Details -->
-    <section id="ownerLiveReportCenter" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:0.95rem;font-weight:800;color:#111827;">Owner Live Report</span>
-        <button type="button" class="btn-secondary btn-compact" onclick="renderOwnerFullReportAndStock()">Refresh</button>
-      </div>
-
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
-        <div class="stat-box">
-          <div class="stat-num" id="reportRegisteredCount">0</div>
-          <div class="stat-label">Registered Users</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportOnlineCount">0</div>
-          <div class="stat-label">Online Now</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportTodaySales">₹0</div>
-          <div class="stat-label">Today's Sales (<span id="reportTodayUnits">0</span> units)</div>
-        </div>
-        <div class="stat-box">
-          <div class="stat-num" id="reportTotalSales">₹0</div>
-          <div class="stat-label">Total Sales (<span id="reportTotalOrders">0</span> orders)</div>
-        </div>
-      </div>
-
-      <!-- Registered & Online Users List -->
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
-        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Registered Users &amp; Online Status</div>
-        <div id="reportUsersList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
-      </div>
-
-      <!-- Orders & Buyers Report (What item, by whom, at what time, address & payment) -->
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
-        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Orders, Buyers &amp; Time Report</div>
-        <div id="reportOrdersList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
-      </div>
-
-      <!-- Store Items Stock Details Only -->
-      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
-        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Store Items Stock Details</div>
-        <div id="reportStoreItemsStockList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
-      </div>
-    </section>
-
-    <!-- Clean Boxes Grid -->
+    <!-- Boxes Directly Below Top Two Buttons: File Name on Top + File Record Inside -->
     <div class="clean-boxes-grid" id="ownerFoldersGrid"></div>
 
-    <!-- Selected Folder Details -->
-    <section class="folder-details-wrap" id="ownerFolderDetailsWrap" style="margin-top:14px;">
+    <!-- Selected File Record Box -->
+    <section class="folder-details-wrap" id="ownerFolderDetailsWrap" style="margin-top:12px;">
       <h4 id="activeFolderHeading" style="margin-bottom:10px;"></h4>
+      <div id="ownerSelectedFileRecordBox" style="background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:10px;font-size:0.8rem;color:#1e293b;margin-bottom:10px;"></div>
 
       <!-- Active Users Tab -->
       <div class="folder-tab-pane" id="tabActiveUsers" style="display:none;">
@@ -179,6 +161,51 @@
       </div>
     </section>
 
+    <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock Details -->
+    <section id="ownerLiveReportCenter" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:0.95rem;font-weight:800;color:#111827;">Owner Live Report</span>
+        <button type="button" class="btn-secondary btn-compact" onclick="renderOwnerFullReportAndStock()">Refresh</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        <div class="stat-box">
+          <div class="stat-num" id="reportRegisteredCount">0</div>
+          <div class="stat-label">Registered Users</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportOnlineCount">0</div>
+          <div class="stat-label">Online Now</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportTodaySales">₹0</div>
+          <div class="stat-label">Today's Sales (<span id="reportTodayUnits">0</span> units)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportTotalSales">₹0</div>
+          <div class="stat-label">Total Sales (<span id="reportTotalOrders">0</span> orders)</div>
+        </div>
+      </div>
+
+      <!-- Registered & Online Users List -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Registered Users &amp; Online Status</div>
+        <div id="reportUsersList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Orders & Buyers Report (What item, by whom, at what time, address & payment) -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Orders, Buyers &amp; Time Report</div>
+        <div id="reportOrdersList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Store Items Stock Details Only -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Store Items Stock Details</div>
+        <div id="reportStoreItemsStockList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- Expand Limits Modal (Owner Max 50, Index Max 50, Cover Max 10) -->
@@ -217,7 +244,111 @@
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
   <script>
+    function getOwnerFileSummaryText(folder, idx) {
+      const uRep = typeof getOwnerRegisteredUsersReport === "function"
+        ? getOwnerRegisteredUsersReport()
+        : { totalRegistered: 0, onlineCount: 0, users: [] };
+      const oRep = typeof getOwnerOrdersAndSalesReport === "function"
+        ? getOwnerOrdersAndSalesReport()
+        : { totalOrders: 0, totalSales: 0, todaySales: 0, orders: [] };
+      const items = typeof getOwnerAllStoreItems === "function"
+        ? getOwnerAllStoreItems()
+        : [];
+
+      if (folder && folder.id === "users") {
+        return `Registered: ${uRep.totalRegistered} | Online: ${uRep.onlineCount}`;
+      }
+      if (folder && folder.id === "sales") {
+        return `Today: ₹${oRep.todaySales} | Total: ₹${oRep.totalSales}`;
+      }
+      if (folder && folder.id === "buyers") {
+        const lastOrd = oRep.orders[oRep.orders.length - 1];
+        return lastOrd
+          ? `Orders: ${oRep.totalOrders} | Last: ${lastOrd.customer || "Customer"} (${lastOrd.orderTime || ""})`
+          : `Orders: ${oRep.totalOrders} | No orders yet`;
+      }
+      if (folder && folder.id === "store") {
+        const outCount = items.filter((i) => !i.inStock).length;
+        return `Items: ${items.length} | Out of Stock: ${outCount}`;
+      }
+      const entriesCount = Array.isArray(folder && folder.entries) ? folder.entries.length : 0;
+      const latestEntry = entriesCount > 0 ? folder.entries[entriesCount - 1] : "No records";
+      return `Records: ${entriesCount} | ${latestEntry}`;
+    }
+
+    function renderOwnerFileBoxesBelowTopButtons() {
+      const grid = document.getElementById("ownerFoldersGrid");
+      if (!grid || typeof storeData === "undefined") return;
+
+      const folders = Array.isArray(storeData.ownerFolders) ? storeData.ownerFolders : [];
+      const limit = Math.max(1, Math.min(50, Number(storeData.ownerBoxLimit || folders.length || 6)));
+      const visibleFolders = folders.slice(0, limit);
+
+      const defaultNames = {
+        store: "Store Record",
+        users: "Users Record",
+        sales: "Sales Record",
+        buyers: "Orders Record"
+      };
+
+      grid.innerHTML = "";
+      visibleFolders.forEach((folder, idx) => {
+        const fileName = (folder && folder.customName && folder.customName.trim())
+          || (folder && folder.name && folder.name !== "Name" ? folder.name.trim() : "")
+          || defaultNames[folder && folder.id]
+          || `File ${idx + 1}`;
+
+        const card = document.createElement("div");
+        card.className = "folder-card";
+
+        const topRow = document.createElement("div");
+        topRow.className = "owner-file-box-top";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = fileName;
+
+        const renameBtn = document.createElement("button");
+        renameBtn.type = "button";
+        renameBtn.className = "btn-secondary btn-compact";
+        renameBtn.textContent = "Rename";
+        renameBtn.style.cssText = "padding:2px 6px;font-size:0.68rem;";
+        renameBtn.onclick = (e) => {
+          e.stopPropagation();
+          const nextName = prompt("File Name:", fileName);
+          if (nextName && nextName.trim()) {
+            folder.name = nextName.trim();
+            folder.customName = nextName.trim();
+            if (typeof saveData === "function") saveData();
+            renderOwnerFileBoxesBelowTopButtons();
+          }
+        };
+
+        topRow.appendChild(nameSpan);
+        topRow.appendChild(renameBtn);
+
+        const recBox = document.createElement("div");
+        recBox.className = "owner-file-box-record";
+        recBox.textContent = getOwnerFileSummaryText(folder, idx);
+
+        card.onclick = () => {
+          const heading = document.getElementById("activeFolderHeading");
+          const detailBox = document.getElementById("ownerSelectedFileRecordBox");
+          if (heading) heading.textContent = fileName;
+          if (detailBox) detailBox.textContent = getOwnerFileSummaryText(folder, idx);
+          if (typeof selectOwnerFolder === "function") {
+            selectOwnerFolder(idx);
+          }
+        };
+
+        card.appendChild(topRow);
+        card.appendChild(recBox);
+        grid.appendChild(card);
+      });
+    }
+
     function renderOwnerFullReportAndStock() {
+      renderOwnerFileBoxesBelowTopButtons();
+
       if (typeof getOwnerRegisteredUsersReport === "function") {
         const uRep = getOwnerRegisteredUsersReport();
         const regEl = document.getElementById("reportRegisteredCount");
