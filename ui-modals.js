@@ -871,6 +871,7 @@ function syncRegistrationViewMode() {
   const ageEl = document.getElementById("userAge");
   const genEl = document.getElementById("userGender");
   const phoneEl = document.getElementById("userPhone");
+  const regAddrEl = document.getElementById("regUserAddressInput");
   const avatarTrigger = document.getElementById("avatarCircleTrigger");
 
   if (firstEl) firstEl.disabled = !canEditFields;
@@ -878,6 +879,7 @@ function syncRegistrationViewMode() {
   if (ageEl) ageEl.disabled = !canEditFields;
   if (genEl) genEl.disabled = !canEditFields;
   if (phoneEl) phoneEl.disabled = isLoggedInAccount ? true : !canEditFields;
+  if (regAddrEl) regAddrEl.disabled = !canEditFields;
   if (avatarTrigger) {
     avatarTrigger.style.pointerEvents = canEditFields ? "auto" : "none";
   }
@@ -950,8 +952,19 @@ function populateRegistrationFieldsFromProfile(profileObj) {
   if (passEl) {
     passEl.value = activeSession ? normalizePasswordValue(up.password || "") : "";
   }
-  if (regAddrEl && typeof getAddressSettings === "function") {
-    regAddrEl.value = getAddressSettings().userAddress || "";
+  if (regAddrEl) {
+    if (activeSession) {
+      const savedAddr = up.deliveryAddress || (typeof getAddressSettings === "function" ? getAddressSettings().userAddress : "");
+      regAddrEl.value = savedAddr || "";
+      if (typeof setUserAddressSelection === "function") {
+        setUserAddressSelection(regAddrEl.value);
+      }
+    } else {
+      regAddrEl.value = "";
+      if (typeof setUserAddressSelection === "function") {
+        setUserAddressSelection("");
+      }
+    }
   }
   resetEyeButtonToHidden("userPassword", "toggleUserPasswordEyeBtn");
 
@@ -983,10 +996,10 @@ function openRegistrationPopup() {
   hasSentOtpOnce = false;
   isProfileEditUnlocked = false;
 
-  populateRegistrationFieldsFromProfile(up);
   if (typeof window.syncRegistrationAddressField === "function") {
     window.syncRegistrationAddressField();
   }
+  populateRegistrationFieldsFromProfile(up);
 
   const otpInput = document.getElementById("userOtpInput");
   if (otpInput) {
@@ -1025,6 +1038,13 @@ function finishWithoutSavingRegistration() {
   isProfileEditUnlocked = false;
   const up = storeData.userProfile || {};
   draftPhoto = up.isLoggedIn && up.photo ? up.photo : "";
+  if (!up.isLoggedIn) {
+    if (typeof setUserAddressSelection === "function") {
+      setUserAddressSelection("");
+    }
+    const regAddrEl = document.getElementById("regUserAddressInput");
+    if (regAddrEl) regAddrEl.value = "";
+  }
   const modal = document.getElementById("userProfileModal");
   if (modal) modal.classList.remove("active");
   syncUserPopupBackdropScrollLock();
@@ -1066,12 +1086,18 @@ function logoutUserAccount() {
   draftPhoto = "";
 
   const prev = storeData.userProfile || {};
+  const prevSavedAddr = prev.deliveryAddress || (typeof getAddressSettings === "function" ? getAddressSettings().userAddress : "");
   if (prev.otpVerified && prev.phone) {
     const accKey = `user-${prev.phone}`;
     const existingIdx = storeData.activeUsers.findIndex(
       (u) => u.key === accKey || formatIndianPhoneWithPrefix(u.phone || "") === prev.phone
     );
-    const savedCopy = { ...prev, key: accKey, isLoggedIn: false };
+    const savedCopy = {
+      ...prev,
+      deliveryAddress: prevSavedAddr || "",
+      key: accKey,
+      isLoggedIn: false
+    };
     if (existingIdx >= 0) {
       storeData.activeUsers[existingIdx] = savedCopy;
     } else {
@@ -1088,11 +1114,21 @@ function logoutUserAccount() {
     age: "",
     gender: "",
     phone: "",
+    deliveryAddress: "",
     password: "",
     otpVerified: false,
     provider: "",
     linkedProviders: []
   };
+
+  if (typeof setUserAddressSelection === "function") {
+    setUserAddressSelection("");
+  }
+  const regAddrInp = document.getElementById("regUserAddressInput");
+  if (regAddrInp) regAddrInp.value = "";
+  const orderAddrInp = document.getElementById("userOrderAddressInput");
+  if (orderAddrInp) orderAddrInp.value = "";
+
   saveData();
 
   populateRegistrationFieldsFromProfile(storeData.userProfile);
@@ -1442,6 +1478,7 @@ function verifyForgotPasswordOtp() {
     age: normalizeValidAgeValue(acc.age || ""),
     gender: acc.gender || "",
     phone: forgotTargetPhone,
+    deliveryAddress: acc.deliveryAddress || "",
     password: finalPass,
     otpVerified: true,
     provider: acc.provider || linkedList[0] || "",
@@ -1449,6 +1486,9 @@ function verifyForgotPasswordOtp() {
   };
 
   storeData.userProfile = restoredProfile;
+  if (typeof setUserAddressSelection === "function") {
+    setUserAddressSelection(restoredProfile.deliveryAddress || "");
+  }
   saveData();
   syncExternalStorageAndLiveService(restoredProfile);
 
@@ -1457,6 +1497,9 @@ function verifyForgotPasswordOtp() {
   if (loginModal) loginModal.classList.remove("active");
   clearPopupBackStateOnManualClose();
 
+  if (typeof window.syncRegistrationAddressField === "function") {
+    window.syncRegistrationAddressField();
+  }
   populateRegistrationFieldsFromProfile(restoredProfile);
   const regModal = document.getElementById("userProfileModal");
   if (regModal) regModal.classList.add("active");
@@ -1528,6 +1571,7 @@ function submitUserLogin() {
     age: normalizeValidAgeValue(acc.age || ""),
     gender: acc.gender || "",
     phone: formatIndianPhoneWithPrefix(acc.phone || phoneVal),
+    deliveryAddress: acc.deliveryAddress || "",
     password: normalizePasswordValue(acc.password || passVal),
     otpVerified: true,
     provider: acc.provider || linkedList[0] || "",
@@ -1535,6 +1579,9 @@ function submitUserLogin() {
   };
 
   storeData.userProfile = restoredProfile;
+  if (typeof setUserAddressSelection === "function") {
+    setUserAddressSelection(restoredProfile.deliveryAddress || "");
+  }
   saveData();
   syncExternalStorageAndLiveService(restoredProfile);
 
@@ -1543,6 +1590,9 @@ function submitUserLogin() {
   if (loginModal) loginModal.classList.remove("active");
   clearPopupBackStateOnManualClose();
 
+  if (typeof window.syncRegistrationAddressField === "function") {
+    window.syncRegistrationAddressField();
+  }
   populateRegistrationFieldsFromProfile(restoredProfile);
   const regModal = document.getElementById("userProfileModal");
   if (regModal) regModal.classList.add("active");
@@ -2214,8 +2264,12 @@ function saveUserProfile() {
   const linkedList = Array.isArray(prevProfile.linkedProviders) ? [...prevProfile.linkedProviders] : (prevProfile.provider ? [prevProfile.provider] : []);
 
   const regAddrEl = document.getElementById("regUserAddressInput");
-  if (regAddrEl && typeof setUserAddressSelection === "function") {
-    setUserAddressSelection(regAddrEl.value);
+  const savedDeliveryAddress = regAddrEl
+    ? regAddrEl.value.trim()
+    : (typeof getAddressSettings === "function" ? getAddressSettings().userAddress : "");
+
+  if (typeof setUserAddressSelection === "function") {
+    setUserAddressSelection(savedDeliveryAddress);
   }
 
   const updatedProfile = {
@@ -2228,6 +2282,7 @@ function saveUserProfile() {
     age: validAge,
     gender: document.getElementById("userGender").value,
     phone: phoneToSave,
+    deliveryAddress: savedDeliveryAddress,
     password: enteredPassword || normalizePasswordValue(prevProfile.password || ""),
     otpVerified: true,
     provider: prevProfile.provider || linkedList[0] || "",
