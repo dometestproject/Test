@@ -32,22 +32,12 @@ function buildInitialData() {
   });
 
   const ownerFolders = [
-    { id: "store", name: "Name", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
-    { id: "users", name: "Name", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
-    { id: "sales", name: "Name", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
-    { id: "buyers", name: "Name", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" }
+    { id: "orders", name: "Orders & Buyers", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
+    { id: "sold", name: "Sold Items", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
+    { id: "dailySales", name: "Daily Sales", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
+    { id: "newUsers", name: "New Users", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" },
+    { id: "registeredUsers", name: "Registered Users", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" }
   ];
-  for (let i = 1; i <= 10; i++) {
-    ownerFolders.push({
-      id: `custom-${i}`,
-      name: "Name",
-      isCustom: true,
-      entries: [],
-      bigLeftLabel: "Name",
-      bigRightLabel: "Name",
-      customName: ""
-    });
-  }
 
   return {
     storeTitle: "Store Name",
@@ -86,7 +76,7 @@ function buildInitialData() {
     coverSlots: [""],
     coverHeight: null,
     coverSlotsLimit: MAX_COVER_SLOTS,
-    ownerBoxLimit: MAX_OWNER_BOXES,
+    ownerBoxLimit: 5,
     indexBoxLimit: MAX_INDEX_BOXES,
     ownerExtraBoxes: [],
     ownerUserBoxes: [],
@@ -180,9 +170,7 @@ function normalizeStoreData(raw) {
         }
       : { ...base.deliveryDaysConfig, activeDays: [...base.deliveryDaysConfig.activeDays] };
 
-  if (!Array.isArray(data.ownerFolders) || data.ownerFolders.length < 14) {
-    data.ownerFolders = base.ownerFolders;
-  }
+  data.ownerFolders = base.ownerFolders;
   if (!Array.isArray(data.activeUsers)) data.activeUsers = [];
   if (!Array.isArray(data.orders)) data.orders = [];
   if (!Array.isArray(data.sections) || data.sections.length === 0) data.sections = base.sections;
@@ -223,7 +211,7 @@ function normalizeStoreData(raw) {
     data.coverSlots = [data.coverImg || ""];
   }
   if (!data.coverSlotsLimit) data.coverSlotsLimit = MAX_COVER_SLOTS;
-  if (!data.ownerBoxLimit) data.ownerBoxLimit = MAX_OWNER_BOXES;
+  data.ownerBoxLimit = 5;
   if (!data.indexBoxLimit) data.indexBoxLimit = MAX_INDEX_BOXES;
   if (!Array.isArray(data.ownerExtraBoxes)) data.ownerExtraBoxes = [];
   if (!Array.isArray(data.ownerUserBoxes)) data.ownerUserBoxes = [];
@@ -278,278 +266,325 @@ function saveData() {
   }
 }
 
-// Owner Reporting & File Box Helpers
-function getOwnerRegisteredUsersReport() {
-  const list = Array.isArray(storeData.activeUsers) ? [...storeData.activeUsers] : [];
+// Owner Automatic Sync & Read-Only View Helpers
+function syncOwnerBigBoxesColorWithTheme() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : storeData;
+  const activeColor = (data && data.themeColor) || DEFAULT_THEME_COLOR;
+  document.documentElement.style.setProperty("--owner-big-box-color", activeColor);
+}
+
+function openOwnerReadOnlyModal(titleText, contentNodesOrHtml) {
+  const modal = document.getElementById("ownerReadOnlyModal");
+  const titleEl = document.getElementById("ownerReadOnlyTitle");
+  const bodyEl = document.getElementById("ownerReadOnlyBody");
+  if (!modal || !titleEl || !bodyEl) return;
+
+  titleEl.textContent = titleText || "Details";
+  bodyEl.innerHTML = "";
+  if (typeof contentNodesOrHtml === "string") {
+    bodyEl.innerHTML = contentNodesOrHtml;
+  } else if (contentNodesOrHtml) {
+    bodyEl.appendChild(contentNodesOrHtml);
+  }
+  modal.classList.add("active");
+}
+
+function closeOwnerReadOnlyModal() {
+  const modal = document.getElementById("ownerReadOnlyModal");
+  if (modal) modal.classList.remove("active");
+}
+
+function getAllRegisteredUsersAuto() {
+  const users = Array.isArray(storeData.activeUsers) ? [...storeData.activeUsers] : [];
   const cur = storeData.userProfile || {};
   if (cur.otpVerified && cur.phone) {
-    const exists = list.some((u) => formatIndianPhoneWithPrefix(u.phone || "") === cur.phone);
+    const exists = users.some((u) => formatIndianPhoneWithPrefix(u.phone || "") === formatIndianPhoneWithPrefix(cur.phone || ""));
     if (!exists) {
-      list.unshift({ ...cur });
+      users.unshift({ ...cur });
     }
   }
-  const onlineCount = list.filter((u) => {
-    const isCurOnline = Boolean(cur.isLoggedIn && cur.phone && formatIndianPhoneWithPrefix(u.phone || "") === cur.phone);
-    return Boolean(u.isLoggedIn || isCurOnline);
-  }).length;
-
-  return {
-    totalRegistered: list.length,
-    onlineCount,
-    users: list
-  };
+  return users;
 }
 
-function getOwnerOrdersAndSalesReport() {
-  const orders = Array.isArray(storeData.orders) ? [...storeData.orders] : [];
-  const todayKey = new Date().toISOString().slice(0, 10);
-
-  let totalUnits = 0;
-  let totalSales = 0;
-  let todayUnits = 0;
-  let todaySales = 0;
-
-  orders.forEach((ord) => {
-    const qty = Math.max(1, Number(ord.qty || 1));
-    const total = Number(ord.total || ord.amount || 0);
-    totalUnits += qty;
-    totalSales += total;
-
-    const createdAt = ord.createdAt || ord.time || "";
-    const orderDateKey = String(createdAt).slice(0, 10);
-    const isToday = orderDateKey === todayKey || (ord.createdAt && new Date(ord.createdAt).toISOString().slice(0, 10) === todayKey);
-    if (isToday) {
-      todayUnits += qty;
-      todaySales += total;
-    }
-  });
-
-  return {
-    totalOrders: orders.length,
-    totalUnits,
-    totalSales,
-    todayUnits,
-    todaySales,
-    orders
-  };
+function isUserCurrentlyOnlineAuto(u) {
+  const cur = storeData.userProfile || {};
+  const isCurrentLoggedIn = Boolean(
+    cur.isLoggedIn &&
+    cur.phone &&
+    formatIndianPhoneWithPrefix(cur.phone || "") === formatIndianPhoneWithPrefix(u.phone || "")
+  );
+  return Boolean(u.isLoggedIn || isCurrentLoggedIn);
 }
 
-function getOwnerAllStoreItems() {
-  const result = [];
-  const sections = Array.isArray(storeData.sections) ? storeData.sections : [];
-  sections.forEach((sec, sIdx) => {
-    const items = Array.isArray(sec.items) ? sec.items : [];
-    items.forEach((it, iIdx) => {
-      result.push({
-        sIdx,
-        iIdx,
-        id: it.id,
-        sectionTitle: sec.title || `Row ${sIdx + 1}`,
-        name: it.name || "Item",
-        price: Number(it.price || 0),
-        priceText: formatItemPriceDisplay(it),
-        inStock: it.inStock !== false
-      });
-    });
-  });
-  return result;
-}
+function openOnlineUsersModal() {
+  const allUsers = getAllRegisteredUsersAuto();
+  const onlineUsers = allUsers.filter((u) => isUserCurrentlyOnlineAuto(u));
+  const wrap = document.createElement("div");
+  wrap.style.display = "flex";
+  wrap.style.flexDirection = "column";
+  wrap.style.gap = "8px";
 
-function updateOwnerStoreItemStockAndInfo(sIdx, itemId, { name, priceText, inStock }) {
-  const sec = storeData.sections && storeData.sections[sIdx];
-  if (!sec || !Array.isArray(sec.items)) return false;
-  const item = sec.items.find((i) => i.id === itemId);
-  if (!item) return false;
-
-  if (typeof name === "string" && name.trim()) {
-    item.name = name.trim();
-  }
-  if (typeof priceText === "string" && priceText.trim()) {
-    item.priceText = priceText.trim();
-    const numMatch = item.priceText.match(/(\d+(?:\.\d+)?)/);
-    item.price = numMatch ? Number(numMatch[1]) : 0;
-  }
-  if (typeof inStock === "boolean") {
-    item.inStock = inStock;
-  }
-
-  saveData();
-  return true;
-}
-
-function getOwnerFileSummaryText(folder, idx) {
-  const uRep = getOwnerRegisteredUsersReport();
-  const oRep = getOwnerOrdersAndSalesReport();
-  const items = getOwnerAllStoreItems();
-
-  if (folder && folder.id === "users") {
-    return `Registered: ${uRep.totalRegistered} | Online: ${uRep.onlineCount}`;
-  }
-  if (folder && folder.id === "sales") {
-    return `Today: ₹${oRep.todaySales} | Total: ₹${oRep.totalSales}`;
-  }
-  if (folder && folder.id === "buyers") {
-    const lastOrd = oRep.orders[oRep.orders.length - 1];
-    return lastOrd
-      ? `Orders: ${oRep.totalOrders} | Last: ${lastOrd.customer || "Customer"} (${lastOrd.orderTime || ""})`
-      : `Orders: ${oRep.totalOrders} | No orders yet`;
-  }
-  if (folder && folder.id === "store") {
-    const outCount = items.filter((i) => !i.inStock).length;
-    return `Items: ${items.length} | Out of Stock: ${outCount}`;
-  }
-  const entriesCount = Array.isArray(folder && folder.entries) ? folder.entries.length : 0;
-  const latestEntry = entriesCount > 0 ? folder.entries[entriesCount - 1] : "No records";
-  return `Records (${idx + 1}): ${entriesCount} | ${latestEntry}`;
-}
-
-function renderOwnerFileBoxesBelowTopButtons() {
-  const grid = document.getElementById("ownerFoldersGrid");
-  if (!grid || typeof storeData === "undefined") return;
-
-  const folders = Array.isArray(storeData.ownerFolders) ? storeData.ownerFolders : [];
-  const limit = Math.max(1, Math.min(50, Number(storeData.ownerBoxLimit || folders.length || 6)));
-  const visibleFolders = folders.slice(0, limit);
-
-  const defaultNames = {
-    store: "Store Record",
-    users: "Users Record",
-    sales: "Sales Record",
-    buyers: "Orders Record"
-  };
-
-  grid.innerHTML = "";
-  visibleFolders.forEach((folder, idx) => {
-    const fileName = (folder && folder.customName && folder.customName.trim())
-      || (folder && folder.name && folder.name !== "Name" ? folder.name.trim() : "")
-      || defaultNames[folder && folder.id]
-      || `File ${idx + 1}`;
-
-    const card = document.createElement("div");
-    card.className = "folder-card";
-
-    const topRow = document.createElement("div");
-    topRow.className = "owner-file-box-top";
-
-    const nameSpan = document.createElement("span");
-    nameSpan.textContent = fileName;
-
-    const renameBtn = document.createElement("button");
-    renameBtn.type = "button";
-    renameBtn.className = "btn-secondary btn-compact owner-file-rename-btn";
-    renameBtn.textContent = "Rename";
-    renameBtn.onclick = (e) => {
-      e.stopPropagation();
-      const nextName = prompt("File Name:", fileName);
-      if (nextName && nextName.trim()) {
-        folder.name = nextName.trim();
-        folder.customName = nextName.trim();
-        saveData();
-        renderOwnerFileBoxesBelowTopButtons();
-      }
-    };
-
-    topRow.appendChild(nameSpan);
-    topRow.appendChild(renameBtn);
-
-    const recBox = document.createElement("div");
-    recBox.className = "owner-file-box-record";
-    recBox.textContent = getOwnerFileSummaryText(folder, idx);
-
-    card.onclick = () => {
-      const heading = document.getElementById("activeFolderHeading");
-      const detailBox = document.getElementById("ownerSelectedFileRecordBox");
-      if (heading) heading.textContent = fileName;
-      if (detailBox) detailBox.textContent = getOwnerFileSummaryText(folder, idx);
-      if (typeof selectOwnerFolder === "function") {
-        selectOwnerFolder(idx);
-      }
-    };
-
-    card.appendChild(topRow);
-    card.appendChild(recBox);
-    grid.appendChild(card);
-  });
-}
-
-function renderOwnerFullReportAndStock() {
-  renderOwnerFileBoxesBelowTopButtons();
-
-  const uRep = getOwnerRegisteredUsersReport();
-  const regEl = document.getElementById("reportRegisteredCount");
-  const onEl = document.getElementById("reportOnlineCount");
-  const listEl = document.getElementById("reportUsersList");
-  if (regEl) regEl.textContent = String(uRep.totalRegistered);
-  if (onEl) onEl.textContent = String(uRep.onlineCount);
-  if (listEl) {
-    listEl.innerHTML = "";
-    if (uRep.users.length === 0) {
-      listEl.innerHTML = `<div class="report-empty-msg">No registered users yet.</div>`;
-    } else {
-      uRep.users.forEach((u) => {
-        const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
-        const isOn = Boolean(u.isLoggedIn || (storeData.userProfile && storeData.userProfile.isLoggedIn && storeData.userProfile.phone === u.phone));
-        const row = document.createElement("div");
-        row.className = "report-row-card report-user-row";
-        row.innerHTML = `
-          <div>
-            <strong>${name}</strong> (${u.phone || "-"})<br/>
-            <span>Address: ${u.deliveryAddress || "-"}</span>
-          </div>
-          <span class="${isOn ? "report-status-online" : "report-status-offline"}">${isOn ? "ONLINE" : "OFFLINE"}</span>
-        `;
-        listEl.appendChild(row);
-      });
-    }
-  }
-
-  const oRep = getOwnerOrdersAndSalesReport();
-  const todaySalesEl = document.getElementById("reportTodaySales");
-  const todayUnitsEl = document.getElementById("reportTodayUnits");
-  const totalSalesEl = document.getElementById("reportTotalSales");
-  const totalOrdersEl = document.getElementById("reportTotalOrders");
-  const ordersListEl = document.getElementById("reportOrdersList");
-
-  if (todaySalesEl) todaySalesEl.textContent = `₹${oRep.todaySales}`;
-  if (todayUnitsEl) todayUnitsEl.textContent = String(oRep.todayUnits);
-  if (totalSalesEl) totalSalesEl.textContent = `₹${oRep.totalSales}`;
-  if (totalOrdersEl) totalOrdersEl.textContent = String(oRep.totalOrders);
-
-  if (ordersListEl) {
-    ordersListEl.innerHTML = "";
-    if (oRep.orders.length === 0) {
-      ordersListEl.innerHTML = `<div class="report-empty-msg">No orders placed yet.</div>`;
-    } else {
-      [...oRep.orders].reverse().forEach((ord) => {
-        const row = document.createElement("div");
-        row.className = "report-row-card";
-        row.innerHTML = `
-          <div><strong>${ord.customer || "Customer"}</strong> (${ord.customerPhone || "-"}) — <strong>${ord.itemName}</strong> x${ord.qty || 1} = <strong>₹${ord.amount || ord.total || 0}</strong></div>
-          <div>Time: ${ord.orderDate || ""} ${ord.orderTime || ""} | Day: ${ord.deliveryDay || "-"} | Slot: ${ord.deliveryTimeSlot || "-"} | Pay: ${ord.paymentMethod || "-"}</div>
-          <div>Address: ${ord.deliveryAddress || "-"}</div>
-        `;
-        ordersListEl.appendChild(row);
-      });
-    }
-  }
-
-  const stockListEl = document.getElementById("reportStoreItemsStockList");
-  if (stockListEl) {
-    stockListEl.innerHTML = "";
-    const items = getOwnerAllStoreItems();
-    items.forEach((it) => {
+  if (onlineUsers.length === 0) {
+    wrap.innerHTML = `<div class="owner-empty-text">No users online right now.</div>`;
+  } else {
+    onlineUsers.forEach((u) => {
+      const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
       const row = document.createElement("div");
-      row.className = "report-row-card report-user-row";
-      row.innerHTML = `
-        <div>
-          <strong>${it.name}</strong> (${it.sectionTitle}) — <span>${it.priceText || "₹" + it.price}</span>
-        </div>
-        <span class="${it.inStock ? "report-status-online" : "report-status-out"}">${it.inStock ? "In Stock" : "Out of Stock"}</span>
-      `;
-      stockListEl.appendChild(row);
+      row.className = "owner-list-item";
+
+      const left = document.createElement("div");
+      left.style.display = "flex";
+      left.style.alignItems = "center";
+      left.style.gap = "8px";
+
+      const avatar = document.createElement("div");
+      avatar.className = "owner-mini-avatar";
+      if (u.photo) {
+        avatar.innerHTML = `<img src="${u.photo}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;" />`;
+        avatar.onclick = () => {
+          openOwnerReadOnlyModal(name, `<img src="${u.photo}" alt="" class="readonly-photo-view" />`);
+        };
+      } else {
+        avatar.textContent = name.charAt(0).toUpperCase();
+      }
+
+      const nameSpan = document.createElement("span");
+      nameSpan.textContent = name;
+      nameSpan.style.fontWeight = "700";
+
+      left.appendChild(avatar);
+      left.appendChild(nameSpan);
+
+      const dot = document.createElement("span");
+      dot.className = "owner-online-dot";
+      dot.title = "Online";
+
+      row.appendChild(left);
+      row.appendChild(dot);
+      wrap.appendChild(row);
     });
   }
+
+  openOwnerReadOnlyModal("Online Users", wrap);
 }
+
+function jumpToStoreItemPopup(itemId) {
+  if (!itemId) return;
+  try {
+    localStorage.setItem("ownerInspectItemId", String(itemId));
+  } catch (err) {}
+  window.location.href = `index.html?inspectItem=${encodeURIComponent(String(itemId))}`;
+}
+
+function renderOwnerFiveBoxesAuto() {
+  syncOwnerBigBoxesColorWithTheme();
+
+  const orders = Array.isArray(storeData.orders) ? [...storeData.orders] : [];
+  const allUsers = getAllRegisteredUsersAuto();
+
+  // 1. Orders & Buyers
+  const ordersBox = document.getElementById("ownerBoxOrdersList");
+  if (ordersBox) {
+    ordersBox.innerHTML = "";
+    if (orders.length === 0) {
+      ordersBox.innerHTML = `<div class="owner-empty-text">No orders yet.</div>`;
+    } else {
+      [...orders].reverse().forEach((ord) => {
+        const row = document.createElement("div");
+        row.className = "owner-list-item";
+        const span = document.createElement("span");
+        span.className = "owner-click-link";
+        span.textContent = `${ord.customer || "Customer"} — ${ord.itemName || "Item"}`;
+        span.onclick = () => {
+          openOwnerReadOnlyModal(
+            "Order Details (View Only)",
+            `
+              <div><strong>Buyer:</strong> ${ord.customer || "Customer"}</div>
+              <div><strong>Phone:</strong> ${ord.customerPhone || "-"}</div>
+              <div><strong>Item:</strong> ${ord.itemName || "Item"} (Qty: ${ord.qty || 1})</div>
+              <div><strong>Amount:</strong> ₹${ord.amount || ord.total || 0}</div>
+              <div><strong>Time:</strong> ${ord.orderDate || ""} ${ord.orderTime || ""}</div>
+              <div><strong>Address:</strong> ${ord.deliveryAddress || "-"}</div>
+            `
+          );
+        };
+        row.appendChild(span);
+        ordersBox.appendChild(row);
+      });
+    }
+  }
+
+  // 2. Sold Items
+  const soldBox = document.getElementById("ownerBoxSoldList");
+  if (soldBox) {
+    soldBox.innerHTML = "";
+    if (orders.length === 0) {
+      soldBox.innerHTML = `<div class="owner-empty-text">No sold items yet.</div>`;
+    } else {
+      [...orders].reverse().forEach((ord) => {
+        const row = document.createElement("div");
+        row.className = "owner-list-item";
+
+        const left = document.createElement("div");
+        left.style.display = "flex";
+        left.style.alignItems = "center";
+        left.style.gap = "6px";
+
+        if (ord.itemImg) {
+          const img = document.createElement("img");
+          img.src = ord.itemImg;
+          img.alt = "";
+          img.className = "owner-mini-thumb";
+          left.appendChild(img);
+        }
+
+        const info = document.createElement("div");
+        const itemLink = document.createElement("div");
+        itemLink.className = "owner-click-link";
+        itemLink.textContent = ord.itemName || "Item";
+        itemLink.onclick = () => jumpToStoreItemPopup(ord.itemId);
+
+        const meta = document.createElement("div");
+        meta.textContent = `₹${ord.amount || ord.total || 0} • ${ord.orderDate || ""} ${ord.orderTime || ""}`;
+        meta.style.fontSize = "0.7rem";
+        meta.style.color = "#64748b";
+
+        info.appendChild(itemLink);
+        info.appendChild(meta);
+        left.appendChild(info);
+
+        const viewBtn = document.createElement("button");
+        viewBtn.type = "button";
+        viewBtn.className = "btn-secondary btn-compact";
+        viewBtn.textContent = "List";
+        viewBtn.style.padding = "2px 6px";
+        viewBtn.style.fontSize = "0.68rem";
+        viewBtn.onclick = () => {
+          openOwnerReadOnlyModal(
+            "Sold Item Details",
+            `
+              <div><strong>Item:</strong> ${ord.itemName || "Item"}</div>
+              <div><strong>Price / Total:</strong> ₹${ord.amount || ord.total || 0}</div>
+              <div><strong>Date &amp; Time:</strong> ${ord.orderDate || ""} ${ord.orderTime || ""}</div>
+              <div><button type="button" class="btn-primary btn-compact" onclick="jumpToStoreItemPopup('${ord.itemId || ""}')">Open Item Popup</button></div>
+            `
+          );
+        };
+
+        row.appendChild(left);
+        row.appendChild(viewBtn);
+        soldBox.appendChild(row);
+      });
+    }
+  }
+
+  // 3. Daily Sales (Every 24h day bucket list)
+  const dailyBox = document.getElementById("ownerBoxDailySalesList");
+  if (dailyBox) {
+    dailyBox.innerHTML = "";
+    const dayMap = new Map();
+    orders.forEach((ord) => {
+      const ts = ord.createdAt ? new Date(ord.createdAt).getTime() : Date.now();
+      const bucketIdx = Math.floor(ts / (24 * 60 * 60 * 1000));
+      const dateLabel = ord.orderDate || new Date(ts).toLocaleDateString("en-IN");
+      const key = `${bucketIdx}-${dateLabel}`;
+      const amt = Number(ord.amount || ord.total || 0);
+      dayMap.set(key, {
+        dateLabel,
+        totalAmount: (dayMap.get(key)?.totalAmount || 0) + amt
+      });
+    });
+
+    const dayEntries = Array.from(dayMap.values()).reverse();
+    if (dayEntries.length === 0) {
+      dailyBox.innerHTML = `<div class="owner-empty-text">No daily sales yet.</div>`;
+    } else {
+      dayEntries.forEach((d) => {
+        const row = document.createElement("div");
+        row.className = "owner-list-item";
+        row.innerHTML = `<span>${d.dateLabel}</span><strong>₹${d.totalAmount}</strong>`;
+        dailyBox.appendChild(row);
+      });
+    }
+  }
+
+  // 4. New Users (Photo, Name, Phone, Address -> Small Read-Only Popup)
+  const newUsersBox = document.getElementById("ownerBoxNewUsersList");
+  if (newUsersBox) {
+    newUsersBox.innerHTML = "";
+    const recentUsers = allUsers.slice(0, 10);
+    if (recentUsers.length === 0) {
+      newUsersBox.innerHTML = `<div class="owner-empty-text">No new users yet.</div>`;
+    } else {
+      recentUsers.forEach((u) => {
+        const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
+        const row = document.createElement("div");
+        row.className = "owner-list-item owner-click-link";
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${u.photo ? `<img src="${u.photo}" alt="" class="owner-mini-avatar" />` : `<span class="owner-mini-avatar">${name.charAt(0).toUpperCase()}</span>`}
+            <span>${name}</span>
+          </div>
+        `;
+        row.onclick = () => {
+          openOwnerReadOnlyModal(
+            "New User Details (View Only)",
+            `
+              ${u.photo ? `<img src="${u.photo}" alt="" class="readonly-photo-view" />` : ""}
+              <div><strong>Name:</strong> ${name}</div>
+              <div><strong>Phone:</strong> ${u.phone || "-"}</div>
+              <div><strong>Address:</strong> ${u.deliveryAddress || "-"}</div>
+            `
+          );
+        };
+        newUsersBox.appendChild(row);
+      });
+    }
+  }
+
+  // 5. Registered Users (Initially Photo + Name -> Click opens small Read-Only Popup with account, date & time)
+  const regUsersBox = document.getElementById("ownerBoxRegisteredUsersList");
+  if (regUsersBox) {
+    regUsersBox.innerHTML = "";
+    if (allUsers.length === 0) {
+      regUsersBox.innerHTML = `<div class="owner-empty-text">No registered users yet.</div>`;
+    } else {
+      allUsers.forEach((u) => {
+        const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
+        const row = document.createElement("div");
+        row.className = "owner-list-item owner-click-link";
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${u.photo ? `<img src="${u.photo}" alt="" class="owner-mini-avatar" />` : `<span class="owner-mini-avatar">${name.charAt(0).toUpperCase()}</span>`}
+            <span>${name}</span>
+          </div>
+        `;
+        row.onclick = () => {
+          const accType = Array.isArray(u.linkedProviders) && u.linkedProviders.length > 0
+            ? u.linkedProviders.join(", ")
+            : (u.provider || "Mobile OTP");
+          openOwnerReadOnlyModal(
+            "Registered User Details (View Only)",
+            `
+              ${u.photo ? `<img src="${u.photo}" alt="" class="readonly-photo-view" />` : ""}
+              <div><strong>Name:</strong> ${name}</div>
+              <div><strong>Phone:</strong> ${u.phone || "-"}</div>
+              <div><strong>Account:</strong> ${accType}</div>
+              <div><strong>Date &amp; Time:</strong> ${u.registeredAt || u.createdAt || "-"}</div>
+            `
+          );
+        };
+        regUsersBox.appendChild(row);
+      });
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", function () {
+  if (document.body && document.body.getAttribute("data-page") === "owner") {
+    renderOwnerFiveBoxesAuto();
+  }
+});
 
 function getForgotQuotaKey(phoneRaw) {
   const digits = extractIndianTenDigits(phoneRaw);
