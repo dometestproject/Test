@@ -2,52 +2,309 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ff631c" />
-  <title>Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Modern Store</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="owner-styles.css" />
 </head>
 <body data-page="store">
 
-  <header class="app-header" id="appHeader">
-    <div class="header-left">
-      <h1 class="store-title" id="storeTitle">Store Name</h1>
-      <p class="store-subtitle" id="storeSubtitle"></p>
+  <!-- Large Cover Photo -->
+  <section class="cover-wrapper">
+    <img id="coverImage" alt="" style="display:none;" />
+    <div class="cover-overlay">
+      <div class="cover-title" id="storeTitle">Store Name</div>
+      <div class="cover-subtitle" id="storeSubtitle"></div>
     </div>
-    <div class="header-right" id="headerRight">
-      <button type="button" class="btn-secondary btn-compact" id="authActionBtn" onclick="openUserAuthModal()">Account</button>
-      <a class="btn-secondary btn-compact" href="owner.html" id="ownerLinkBtn">Owner</a>
-    </div>
-  </header>
-
-  <section class="cover-section" id="coverSection">
-    <div class="cover-box" id="coverBox"></div>
   </section>
 
-  <main class="store-main" id="storeMain">
-    <div id="sectionsWrap"></div>
-  </main>
+  <!-- Store Sections -->
+  <main class="container" id="sectionsContainer"></main>
 
+  <!-- Order Modal -->
   <div class="modal-backdrop" id="orderModal">
-    <div class="modal-card modal-narrow">
-      <h3 id="orderModalTitle">Item Details</h3>
-      <div id="orderModalBody"></div>
-      <div class="modal-actions" id="orderModalActions">
-        <button type="button" class="btn-secondary" onclick="closeOrderModal()">Close</button>
+    <div class="modal-card">
+      <h3 id="modalItemTitle">Order Item</h3>
+      <p id="modalItemPrice" class="modal-price-text"></p>
+      <div class="field">
+        <label>Customer Name</label>
+        <input type="text" id="orderCustomer" placeholder="Enter your name" />
+      </div>
+      <div class="field">
+        <label>Quantity</label>
+        <input type="number" id="orderQty" value="1" min="1" />
+      </div>
+
+      <!-- User Delivery Address, Location, Day, Time & Payment Options -->
+      <div id="userStoreCheckoutOptionsBox" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+        <div class="field no-margin" id="userAddressOptionField" style="display:none;">
+          <label for="userOrderAddressInput">Delivery Address</label>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="userOrderAddressInput" placeholder="Enter delivery address" oninput="handleUserAddressInput(this.value)" style="flex:1;" />
+            <button type="button" id="userDetectLocationBtn" class="btn-secondary btn-compact" style="display:none;" onclick="detectUserCurrentLocationForAddress()">Location</button>
+          </div>
+          <div id="userAddressAreaNote" style="font-size:0.75rem;color:#475569;margin-top:3px;"></div>
+          <div id="userLocationServiceNote" style="font-size:0.74rem;color:#0369a1;margin-top:2px;display:none;"></div>
+        </div>
+
+        <div class="field no-margin" id="userDeliveryDayField" style="display:none;">
+          <label for="userOrderDaySelect">Delivery Day</label>
+          <select id="userOrderDaySelect" onchange="handleUserDayChange(this.value)"></select>
+        </div>
+
+        <div class="field no-margin" id="userDeliveryTimeField" style="display:none;">
+          <label for="userOrderTimeSelect">Delivery Time Slot</label>
+          <select id="userOrderTimeSelect" onchange="handleUserTimeChange(this.value)"></select>
+        </div>
+
+        <div class="field no-margin" id="userPaymentMethodField" style="display:none;">
+          <label for="userOrderPaymentSelect">Payment Method</label>
+          <select id="userOrderPaymentSelect" onchange="handleUserPaymentChange(this.value)"></select>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeOrderModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="confirmOrder()">Confirm Order</button>
       </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="userAuthModal">
-    <div class="modal-card modal-narrow">
-      <h3 id="userAuthModalTitle">Account</h3>
-      <div id="userAuthModalBody"></div>
-      <div class="modal-actions" id="userAuthModalActions">
-        <button type="button" class="btn-secondary" onclick="closeUserAuthModal()">Close</button>
+  <!-- Registration Pop-up Modal -->
+  <div class="modal-backdrop" id="userProfileModal">
+    <div class="modal-card modal-wide">
+      <div style="position:relative;display:flex;align-items:center;justify-content:center;min-height:32px;">
+        <h3 style="margin:0;width:100%;text-align:center;">Registration &amp; Login</h3>
+        <button type="button" id="editProfileModeBtn" class="btn-secondary btn-compact" style="display:none;position:absolute;right:0;" onclick="enableProfileEditMode()">Edit</button>
+      </div>
+
+      <div class="profile-top-center" style="margin-top:14px;">
+        <div id="avatarCircleTrigger" class="avatar-circle-trigger" onclick="handleAvatarCircleClick()">
+          <span class="plus-sign-icon">+</span>
+        </div>
+      </div>
+
+      <div class="two-side-boxes">
+        <div class="field no-margin">
+          <label>First Name</label>
+          <input type="text" id="userFirstName" placeholder="First name" />
+        </div>
+        <div class="field no-margin">
+          <label>Surname</label>
+          <input type="text" id="userSurname" placeholder="Surname" />
+        </div>
+      </div>
+
+      <div class="two-side-boxes">
+        <div class="field no-margin">
+          <label>Age</label>
+          <select id="userAge">
+            <option value="">Select</option>
+          </select>
+        </div>
+        <div class="field no-margin">
+          <label>Gender</label>
+          <select id="userGender">
+            <option value="">Select</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Mobile Number</label>
+        <div class="phone-line-row" style="display:flex;align-items:center;gap:6px;">
+          <span style="padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;color:#111827;font-weight:700;font-size:0.9rem;user-select:none;">+91</span>
+          <input type="tel" id="userPhone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" oninput="resetOtpOnPhoneChange()" style="flex:1;" />
+        </div>
+        <div id="phoneVerifiedBadge" class="verified-badge"></div>
+
+        <div class="otp-strip-popup" id="otpStripPopup" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid #7DD3FC;border-radius:10px;background:#F0F9FF;margin-top:8px;">
+          <div class="otp-strip-header" style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;font-weight:700;color:#0369A1;">
+            <span>OTP Verification</span>
+            <span id="otpTimerText">30s</span>
+          </div>
+          <div class="otp-strip-row" style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="userOtpInput" maxlength="6" placeholder="Enter OTP" style="flex:1;" />
+            <button type="button" id="verifyOtpBtn" class="btn-primary btn-compact" onclick="verifyUserOtp()">Verify</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div id="otpStatusMsg" class="otp-status-text" style="font-size:0.78rem;font-weight:600;color:#0369A1;"></div>
+            <button type="button" id="againSendOtpBtn" class="btn-compact" style="display:none;" onclick="againSendOtpForNumber()">Again Send OTP</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" id="passwordPopupBox">
+        <label>Set Password</label>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="position:relative;display:flex;align-items:center;flex:1;">
+            <input type="password" id="userPassword" maxlength="8" placeholder="Set password (max 8)" autocomplete="new-password" style="width:100%;padding-right:38px;" />
+            <button type="button" id="toggleUserPasswordEyeBtn" class="plain-pass-toggle" title="Show/Hide Password" onclick="togglePasswordVisibility('userPassword', 'toggleUserPasswordEyeBtn')">🔒</button>
+          </div>
+          <button type="button" id="sendOtpBtn" class="btn-primary btn-compact" onclick="sendOtpForNumber()">Send</button>
+        </div>
+      </div>
+
+      <div id="linkedAccountsRow" class="social-auth-row" style="display:flex;align-items:stretch;gap:10px;width:100%;">
+        <button type="button" class="social-round-btn" style="flex:1;min-height:46px;padding:10px 14px;font-size:0.92rem;font-weight:700;display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;box-sizing:border-box;" onclick="socialRegister('Google')">
+          <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true" style="flex-shrink:0;">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span id="linkGoogleLabel" style="flex:1;text-align:center;">Google</span>
+        </button>
+
+        <button type="button" class="social-round-btn" style="flex:1;min-height:46px;padding:10px 14px;font-size:0.92rem;font-weight:700;display:inline-flex;align-items:center;justify-content:flex-start;gap:10px;box-sizing:border-box;" onclick="socialRegister('Facebook')">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;">
+            <path fill="#1877F2" d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
+          </svg>
+          <span id="linkFacebookLabel" style="flex:1;text-align:center;">Facebook</span>
+        </button>
+      </div>
+
+      <div id="registrationFormActions" class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="cancelRegistrationPopup()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="saveUserProfile()">Save</button>
+      </div>
+
+      <div id="loggedInProfileActions" class="modal-actions" style="display:none;">
+        <button type="button" class="btn-secondary" onclick="closeLoggedInProfilePopup()">Close</button>
+      </div>
+
+      <div id="authSwitchFooter" style="margin-top:10px;display:flex;justify-content:center;">
+        <button type="button" id="openLoginPopupBtn" class="btn-compact" style="background:#DC2626;color:#FFFFFF;border:1px solid #B91C1C;padding:8px 18px;border-radius:10px;font-weight:700;cursor:pointer;" onclick="openUserLoginPopup()">Login</button>
+        <button type="button" id="logoutAccountBtn" class="btn-compact" style="display:none;background:#DC2626;color:#FFFFFF;border:1px solid #B91C1C;padding:8px 18px;border-radius:10px;font-weight:700;cursor:pointer;" onclick="logoutUserAccount()">Log out</button>
       </div>
     </div>
   </div>
+
+  <!-- User Login Pop-up Modal -->
+  <div class="modal-backdrop z-70" id="userLoginModal">
+    <div class="modal-card modal-narrow">
+      <h3>Login</h3>
+
+      <div id="loginMainView">
+        <div class="field">
+          <label>Mobile Number</label>
+          <div class="phone-line-row" style="display:flex;align-items:center;gap:6px;">
+            <span style="padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;color:#111827;font-weight:700;font-size:0.9rem;user-select:none;">+91</span>
+            <input type="tel" id="loginPhoneInput" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" oninput="syncLoginButtonState()" style="flex:1;" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="position:relative;display:flex;align-items:center;flex:1;">
+              <input type="password" id="loginPasswordInput" maxlength="8" placeholder="Enter password (max 8)" autocomplete="current-password" oninput="syncLoginButtonState()" style="width:100%;padding-right:38px;" />
+              <button type="button" id="toggleLoginPasswordEyeBtn" class="plain-pass-toggle" title="Show/Hide Password" onclick="togglePasswordVisibility('loginPasswordInput', 'toggleLoginPasswordEyeBtn')">🔒</button>
+            </div>
+            <button type="button" id="forgotPasswordBtn" class="btn-secondary btn-compact" onclick="startForgotPasswordFlow()">Forgot password</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeUserLoginPopup()">Back</button>
+          <button type="button" id="loginSubmitBtn" class="btn-compact" disabled onclick="submitUserLogin()">Login</button>
+        </div>
+      </div>
+
+      <div id="forgotRecoveryView" style="display:none;flex-direction:column;gap:10px;">
+        <div class="field no-margin">
+          <label>Mobile Number</label>
+          <div class="phone-line-row" style="display:flex;align-items:center;gap:6px;">
+            <span style="padding:9px 10px;border:1px solid #CBD5E1;border-radius:8px;background:#F8FAFC;color:#111827;font-weight:700;font-size:0.9rem;user-select:none;">+91</span>
+            <input type="tel" id="forgotNumberDisplayInput" maxlength="10" readonly style="flex:1;background:#F8FAFC;" />
+          </div>
+        </div>
+
+        <div class="field no-margin">
+          <label>New Password</label>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div style="position:relative;display:flex;align-items:center;flex:1;">
+              <input type="password" id="forgotNewPasswordInput" maxlength="8" placeholder="New password (max 8)" autocomplete="new-password" style="width:100%;padding-right:38px;" />
+              <button type="button" id="toggleForgotPasswordEyeBtn" class="plain-pass-toggle" title="Show/Hide Password" onclick="togglePasswordVisibility('forgotNewPasswordInput', 'toggleForgotPasswordEyeBtn')">🔒</button>
+            </div>
+            <button type="button" id="forgotSendOtpBtn" class="btn-primary btn-compact" onclick="sendOtpForForgotNewPassword()">Send</button>
+          </div>
+        </div>
+
+        <div id="forgotOtpBox" style="display:none;flex-direction:column;gap:8px;padding:10px;border:1px solid #7DD3FC;border-radius:10px;background:#F0F9FF;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;font-weight:700;color:#0369A1;">
+            <span>OTP Verification</span>
+            <span id="forgotOtpTimerText">30s</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="text" id="forgotOtpInput" maxlength="6" placeholder="Enter OTP" style="flex:1;" />
+            <button type="button" id="forgotVerifyOtpBtn" class="btn-primary btn-compact" onclick="verifyForgotPasswordOtp()">Verify</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div id="forgotOtpStatusMsg" style="font-size:0.78rem;font-weight:600;color:#0369A1;"></div>
+            <button type="button" id="forgotAgainSendOtpBtn" class="btn-compact" style="display:none;" onclick="againSendForgotOtp()">Again Send OTP</button>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="backToLoginMainFromForgot()">Back</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Media Permission Pop-up -->
+  <div class="modal-backdrop z-70" id="permissionModal">
+    <div class="modal-card modal-narrow text-center">
+      <h3>Media &amp; Photos Permission</h3>
+      <p class="muted-desc">
+        Allow access to device photos and avatars to select your profile picture?
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="denyMediaPermission()">Deny</button>
+        <button type="button" class="btn-primary" onclick="allowMediaPermission()">Allow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo & Cartoon Avatars Pop-up -->
+  <div class="modal-backdrop z-75" id="photoManagerModal">
+    <div class="modal-card modal-wide">
+      <h3>Photo &amp; Avatars</h3>
+
+      <div class="profile-top-center small-bottom">
+        <div id="photoManagerPreview" class="avatar-circle-trigger no-pointer">
+          <span class="plus-sign-icon">+</span>
+        </div>
+      </div>
+
+      <input type="file" id="userPhotoInput" accept="image/*" hidden onchange="handleUserPhotoUpload(event)" />
+
+      <div class="photo-action-grid" id="photoManagerUploadDeleteRow">
+        <button type="button" class="btn-primary" onclick="document.getElementById('userPhotoInput').click()">Upload Photo</button>
+        <button type="button" class="btn-danger" onclick="deleteTempPhoto()">Delete Photo</button>
+      </div>
+
+      <div class="avatars-section">
+        <div class="section-mini-title">Avatars</div>
+        <div class="avatars-grid" id="cartoonAvatarsGrid"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closePhotoManagerModal()">Cancel</button>
+        <button type="button" class="btn-primary" onclick="applyPhotoSelection()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© Store Catalog</span>
+    <span class="owner-trigger" onclick="openPinModal()">Manage</span>
+  </footer>
 
   <script src="keys-config.js"></script>
   <script src="config.js"></script>
@@ -61,5 +318,168 @@
   <script src="ui-modals.js"></script>
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
+  <script>
+    function renderUserCheckoutOptionsOnStorePage() {
+      const addrField = document.getElementById("userAddressOptionField");
+      const addrInput = document.getElementById("userOrderAddressInput");
+      const addrNote = document.getElementById("userAddressAreaNote");
+      const locBtn = document.getElementById("userDetectLocationBtn");
+      const locNote = document.getElementById("userLocationServiceNote");
+
+      const locSvc = typeof getServiceConfig === "function" ? getServiceConfig("locationService") : null;
+      const locActive = Boolean(locSvc && locSvc.active);
+
+      if (addrField && typeof getAddressSettings === "function") {
+        const aCfg = getAddressSettings();
+        addrField.style.display = (aCfg.enabled || locActive) ? "block" : "none";
+        if (aCfg.enabled || locActive) {
+          if (addrInput && addrInput.value !== aCfg.userAddress) {
+            addrInput.value = aCfg.userAddress || "";
+          }
+          if (addrNote) {
+            addrNote.textContent = aCfg.serviceArea ? `Service Area: ${aCfg.serviceArea}` : "";
+          }
+        }
+      }
+
+      if (locBtn) {
+        locBtn.style.display = locActive ? "inline-flex" : "none";
+      }
+      if (locNote) {
+        locNote.style.display = locActive ? "block" : "none";
+        if (locActive) {
+          const prov = locSvc.config && locSvc.config.provider ? locSvc.config.provider : "Location Service";
+          locNote.textContent = `${prov} active`;
+        }
+      }
+
+      const dayField = document.getElementById("userDeliveryDayField");
+      const daySelect = document.getElementById("userOrderDaySelect");
+      if (dayField && daySelect && typeof getDeliveryDaysSettings === "function") {
+        const dCfg = getDeliveryDaysSettings();
+        const hasDays = Array.isArray(dCfg.activeDays) && dCfg.activeDays.length > 0;
+        dayField.style.display = dCfg.enabled && hasDays ? "block" : "none";
+        if (dCfg.enabled && hasDays) {
+          daySelect.innerHTML = "";
+          dCfg.activeDays.forEach((day) => {
+            const opt = document.createElement("option");
+            opt.value = day;
+            opt.textContent = day;
+            if (day === dCfg.selectedDay) opt.selected = true;
+            daySelect.appendChild(opt);
+          });
+        }
+      }
+
+      const timeField = document.getElementById("userDeliveryTimeField");
+      const timeSelect = document.getElementById("userOrderTimeSelect");
+      if (timeField && timeSelect && typeof getDeliveryTimeSettings === "function") {
+        const tCfg = getDeliveryTimeSettings();
+        const hasSlots = Array.isArray(tCfg.slots) && tCfg.slots.length > 0;
+        timeField.style.display = tCfg.enabled && hasSlots ? "block" : "none";
+        if (tCfg.enabled && hasSlots) {
+          timeSelect.innerHTML = "";
+          tCfg.slots.forEach((slot) => {
+            const opt = document.createElement("option");
+            opt.value = slot;
+            opt.textContent = slot;
+            if (slot === tCfg.selectedSlot) opt.selected = true;
+            timeSelect.appendChild(opt);
+          });
+        }
+      }
+
+      const payField = document.getElementById("userPaymentMethodField");
+      const paySelect = document.getElementById("userOrderPaymentSelect");
+      const paySvc = typeof getServiceConfig === "function" ? getServiceConfig("payment") : null;
+      const payAllowedByKey = paySvc ? (paySvc.active || !paySvc.config.enabled) : true;
+      if (payField && paySelect && typeof getPaymentSettings === "function") {
+        const pCfg = getPaymentSettings();
+        const hasMethods = Array.isArray(pCfg.methods) && pCfg.methods.length > 0;
+        payField.style.display = pCfg.enabled && hasMethods && payAllowedByKey ? "block" : "none";
+        if (pCfg.enabled && hasMethods && payAllowedByKey) {
+          paySelect.innerHTML = "";
+          pCfg.methods.forEach((method) => {
+            const opt = document.createElement("option");
+            opt.value = method;
+            opt.textContent = method;
+            if (method === pCfg.selectedMethod) opt.selected = true;
+            paySelect.appendChild(opt);
+          });
+        }
+      }
+    }
+
+    function detectUserCurrentLocationForAddress() {
+      const addrInput = document.getElementById("userOrderAddressInput");
+      const locNote = document.getElementById("userLocationServiceNote");
+      if (!navigator.geolocation) {
+        if (locNote) locNote.textContent = "Location not supported on this device";
+        return;
+      }
+      if (locNote) locNote.textContent = "Fetching current location...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          const coordsText = `Lat ${lat}, Lng ${lng}`;
+          if (addrInput && !addrInput.value.trim()) {
+            addrInput.value = coordsText;
+          }
+          if (typeof setUserAddressSelection === "function") {
+            setUserAddressSelection(addrInput ? addrInput.value : coordsText);
+          }
+          if (locNote) locNote.textContent = `Location detected: ${coordsText}`;
+        },
+        () => {
+          if (locNote) locNote.textContent = "Could not fetch location";
+        }
+      );
+    }
+
+    function handleUserAddressInput(val) {
+      if (typeof setUserAddressSelection === "function") {
+        setUserAddressSelection(val);
+      }
+    }
+
+    function handleUserDayChange(val) {
+      if (typeof selectUserDeliveryDay === "function") {
+        selectUserDeliveryDay(val);
+      }
+    }
+
+    function handleUserTimeChange(val) {
+      if (typeof selectUserDeliveryTimeSlot === "function") {
+        selectUserDeliveryTimeSlot(val);
+      }
+    }
+
+    function handleUserPaymentChange(val) {
+      if (typeof selectUserPaymentMethod === "function") {
+        selectUserPaymentMethod(val);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      if (typeof applyTitlePositionStyle === "function") {
+        applyTitlePositionStyle();
+      }
+      renderUserCheckoutOptionsOnStorePage();
+      if (typeof openInspectItemPopupFromOwner === "function") {
+        openInspectItemPopupFromOwner();
+      }
+
+      const orderModalEl = document.getElementById("orderModal");
+      if (orderModalEl && typeof MutationObserver === "function") {
+        const observer = new MutationObserver(() => {
+          if (orderModalEl.classList.contains("active")) {
+            renderUserCheckoutOptionsOnStorePage();
+          }
+        });
+        observer.observe(orderModalEl, { attributes: true, attributeFilter: ["class"] });
+      }
+    });
+  </script>
 </body>
 </html>
