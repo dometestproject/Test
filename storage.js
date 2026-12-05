@@ -266,7 +266,8 @@ function saveData() {
   }
 }
 
-// Owner Automatic Sync & Read-Only View Helpers
+let activeOwnerCategoryKey = null;
+
 function syncOwnerBigBoxesColorWithTheme() {
   const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : storeData;
   const activeColor = (data && data.themeColor) || DEFAULT_THEME_COLOR;
@@ -294,6 +295,12 @@ function closeOwnerReadOnlyModal() {
   if (modal) modal.classList.remove("active");
 }
 
+function closeOwnerCategoryListModal() {
+  const modal = document.getElementById("ownerCategoryListModal");
+  if (modal) modal.classList.remove("active");
+  activeOwnerCategoryKey = null;
+}
+
 function getAllRegisteredUsersAuto() {
   const users = Array.isArray(storeData.activeUsers) ? [...storeData.activeUsers] : [];
   const cur = storeData.userProfile || {};
@@ -317,6 +324,7 @@ function isUserCurrentlyOnlineAuto(u) {
 }
 
 function openOnlineUsersModal() {
+  activeOwnerCategoryKey = "onlineUsers";
   const allUsers = getAllRegisteredUsersAuto();
   const onlineUsers = allUsers.filter((u) => isUserCurrentlyOnlineAuto(u));
   const wrap = document.createElement("div");
@@ -376,26 +384,28 @@ function jumpToStoreItemPopup(itemId) {
   window.location.href = `index.html?inspectItem=${encodeURIComponent(String(itemId))}`;
 }
 
-function renderOwnerFiveBoxesAuto() {
-  syncOwnerBigBoxesColorWithTheme();
+function openOwnerCategoryListModal(categoryKey) {
+  const modal = document.getElementById("ownerCategoryListModal");
+  const titleEl = document.getElementById("ownerCategoryListTitle");
+  const bodyEl = document.getElementById("ownerCategoryListBody");
+  if (!modal || !titleEl || !bodyEl) return;
+
+  activeOwnerCategoryKey = categoryKey;
+  bodyEl.innerHTML = "";
 
   const orders = Array.isArray(storeData.orders) ? [...storeData.orders] : [];
   const allUsers = getAllRegisteredUsersAuto();
 
-  // 1. Orders & Buyers
-  const ordersBox = document.getElementById("ownerBoxOrdersList");
-  if (ordersBox) {
-    ordersBox.innerHTML = "";
+  if (categoryKey === "orders") {
+    titleEl.textContent = "Orders & Buyers";
     if (orders.length === 0) {
-      ordersBox.innerHTML = `<div class="owner-empty-text">No orders yet.</div>`;
+      bodyEl.innerHTML = `<div class="owner-empty-text">No orders yet.</div>`;
     } else {
       [...orders].reverse().forEach((ord) => {
         const row = document.createElement("div");
-        row.className = "owner-list-item";
-        const span = document.createElement("span");
-        span.className = "owner-click-link";
-        span.textContent = `${ord.customer || "Customer"} — ${ord.itemName || "Item"}`;
-        span.onclick = () => {
+        row.className = "owner-list-item owner-click-link";
+        row.textContent = `${ord.customer || "Customer"} — ${ord.itemName || "Item"}`;
+        row.onclick = () => {
           openOwnerReadOnlyModal(
             "Order Details (View Only)",
             `
@@ -403,23 +413,20 @@ function renderOwnerFiveBoxesAuto() {
               <div><strong>Phone:</strong> ${ord.customerPhone || "-"}</div>
               <div><strong>Item:</strong> ${ord.itemName || "Item"} (Qty: ${ord.qty || 1})</div>
               <div><strong>Amount:</strong> ₹${ord.amount || ord.total || 0}</div>
-              <div><strong>Time:</strong> ${ord.orderDate || ""} ${ord.orderTime || ""}</div>
+              <div><strong>Date &amp; Time:</strong> ${ord.orderDate || ""} ${ord.orderTime || ""}</div>
+              <div><strong>Delivery:</strong> ${ord.deliveryDay || "-"} | ${ord.deliveryTimeSlot || "-"}</div>
+              <div><strong>Payment:</strong> ${ord.paymentMethod || "-"}</div>
               <div><strong>Address:</strong> ${ord.deliveryAddress || "-"}</div>
             `
           );
         };
-        row.appendChild(span);
-        ordersBox.appendChild(row);
+        bodyEl.appendChild(row);
       });
     }
-  }
-
-  // 2. Sold Items
-  const soldBox = document.getElementById("ownerBoxSoldList");
-  if (soldBox) {
-    soldBox.innerHTML = "";
+  } else if (categoryKey === "sold") {
+    titleEl.textContent = "Sold Items";
     if (orders.length === 0) {
-      soldBox.innerHTML = `<div class="owner-empty-text">No sold items yet.</div>`;
+      bodyEl.innerHTML = `<div class="owner-empty-text">No sold items yet.</div>`;
     } else {
       [...orders].reverse().forEach((ord) => {
         const row = document.createElement("div");
@@ -428,7 +435,7 @@ function renderOwnerFiveBoxesAuto() {
         const left = document.createElement("div");
         left.style.display = "flex";
         left.style.alignItems = "center";
-        left.style.gap = "6px";
+        left.style.gap = "8px";
 
         if (ord.itemImg) {
           const img = document.createElement("img");
@@ -446,42 +453,19 @@ function renderOwnerFiveBoxesAuto() {
 
         const meta = document.createElement("div");
         meta.textContent = `₹${ord.amount || ord.total || 0} • ${ord.orderDate || ""} ${ord.orderTime || ""}`;
-        meta.style.fontSize = "0.7rem";
+        meta.style.fontSize = "0.72rem";
         meta.style.color = "#64748b";
 
         info.appendChild(itemLink);
         info.appendChild(meta);
         left.appendChild(info);
 
-        const viewBtn = document.createElement("button");
-        viewBtn.type = "button";
-        viewBtn.className = "btn-secondary btn-compact";
-        viewBtn.textContent = "List";
-        viewBtn.style.padding = "2px 6px";
-        viewBtn.style.fontSize = "0.68rem";
-        viewBtn.onclick = () => {
-          openOwnerReadOnlyModal(
-            "Sold Item Details",
-            `
-              <div><strong>Item:</strong> ${ord.itemName || "Item"}</div>
-              <div><strong>Price / Total:</strong> ₹${ord.amount || ord.total || 0}</div>
-              <div><strong>Date &amp; Time:</strong> ${ord.orderDate || ""} ${ord.orderTime || ""}</div>
-              <div><button type="button" class="btn-primary btn-compact" onclick="jumpToStoreItemPopup('${ord.itemId || ""}')">Open Item Popup</button></div>
-            `
-          );
-        };
-
         row.appendChild(left);
-        row.appendChild(viewBtn);
-        soldBox.appendChild(row);
+        bodyEl.appendChild(row);
       });
     }
-  }
-
-  // 3. Daily Sales (Every 24h day bucket list)
-  const dailyBox = document.getElementById("ownerBoxDailySalesList");
-  if (dailyBox) {
-    dailyBox.innerHTML = "";
+  } else if (categoryKey === "dailySales") {
+    titleEl.textContent = "Daily Sales";
     const dayMap = new Map();
     orders.forEach((ord) => {
       const ts = ord.createdAt ? new Date(ord.createdAt).getTime() : Date.now();
@@ -497,31 +481,27 @@ function renderOwnerFiveBoxesAuto() {
 
     const dayEntries = Array.from(dayMap.values()).reverse();
     if (dayEntries.length === 0) {
-      dailyBox.innerHTML = `<div class="owner-empty-text">No daily sales yet.</div>`;
+      bodyEl.innerHTML = `<div class="owner-empty-text">No daily sales yet.</div>`;
     } else {
       dayEntries.forEach((d) => {
         const row = document.createElement("div");
         row.className = "owner-list-item";
         row.innerHTML = `<span>${d.dateLabel}</span><strong>₹${d.totalAmount}</strong>`;
-        dailyBox.appendChild(row);
+        bodyEl.appendChild(row);
       });
     }
-  }
-
-  // 4. New Users (Photo, Name, Phone, Address -> Small Read-Only Popup)
-  const newUsersBox = document.getElementById("ownerBoxNewUsersList");
-  if (newUsersBox) {
-    newUsersBox.innerHTML = "";
+  } else if (categoryKey === "newUsers") {
+    titleEl.textContent = "New Users";
     const recentUsers = allUsers.slice(0, 10);
     if (recentUsers.length === 0) {
-      newUsersBox.innerHTML = `<div class="owner-empty-text">No new users yet.</div>`;
+      bodyEl.innerHTML = `<div class="owner-empty-text">No new users yet.</div>`;
     } else {
       recentUsers.forEach((u) => {
         const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
         const row = document.createElement("div");
         row.className = "owner-list-item owner-click-link";
         row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:8px;">
             ${u.photo ? `<img src="${u.photo}" alt="" class="owner-mini-avatar" />` : `<span class="owner-mini-avatar">${name.charAt(0).toUpperCase()}</span>`}
             <span>${name}</span>
           </div>
@@ -537,24 +517,20 @@ function renderOwnerFiveBoxesAuto() {
             `
           );
         };
-        newUsersBox.appendChild(row);
+        bodyEl.appendChild(row);
       });
     }
-  }
-
-  // 5. Registered Users (Initially Photo + Name -> Click opens small Read-Only Popup with account, date & time)
-  const regUsersBox = document.getElementById("ownerBoxRegisteredUsersList");
-  if (regUsersBox) {
-    regUsersBox.innerHTML = "";
+  } else if (categoryKey === "registeredUsers") {
+    titleEl.textContent = "Registered Users";
     if (allUsers.length === 0) {
-      regUsersBox.innerHTML = `<div class="owner-empty-text">No registered users yet.</div>`;
+      bodyEl.innerHTML = `<div class="owner-empty-text">No registered users yet.</div>`;
     } else {
       allUsers.forEach((u) => {
         const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
         const row = document.createElement("div");
         row.className = "owner-list-item owner-click-link";
         row.innerHTML = `
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:8px;">
             ${u.photo ? `<img src="${u.photo}" alt="" class="owner-mini-avatar" />` : `<span class="owner-mini-avatar">${name.charAt(0).toUpperCase()}</span>`}
             <span>${name}</span>
           </div>
@@ -574,15 +550,26 @@ function renderOwnerFiveBoxesAuto() {
             `
           );
         };
-        regUsersBox.appendChild(row);
+        bodyEl.appendChild(row);
       });
     }
+  }
+
+  modal.classList.add("active");
+}
+
+function renderOwnerFiveBoxesAuto() {
+  syncOwnerBigBoxesColorWithTheme();
+  if (activeOwnerCategoryKey === "onlineUsers") {
+    openOnlineUsersModal();
+  } else if (activeOwnerCategoryKey) {
+    openOwnerCategoryListModal(activeOwnerCategoryKey);
   }
 }
 
 window.addEventListener("DOMContentLoaded", function () {
   if (document.body && document.body.getAttribute("data-page") === "owner") {
-    renderOwnerFiveBoxesAuto();
+    syncOwnerBigBoxesColorWithTheme();
   }
 });
 
