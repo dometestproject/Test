@@ -1,3 +1,69 @@
+const addressControlState = {
+  ownerEnabled: true,
+  serviceArea: "",
+  userAddress: ""
+};
+
+function syncAddressConfigFromStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data && data.addressConfig && typeof data.addressConfig === "object") {
+    if (typeof data.addressConfig.enabled === "boolean") {
+      addressControlState.ownerEnabled = data.addressConfig.enabled;
+    }
+    if (typeof data.addressConfig.serviceArea === "string") {
+      addressControlState.serviceArea = data.addressConfig.serviceArea;
+    }
+    if (typeof data.addressConfig.userAddress === "string") {
+      addressControlState.userAddress = data.addressConfig.userAddress;
+    }
+  }
+}
+
+function saveAddressConfigToStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data) {
+    data.addressConfig = {
+      enabled: addressControlState.ownerEnabled,
+      serviceArea: addressControlState.serviceArea,
+      userAddress: addressControlState.userAddress
+    };
+    if (typeof saveData === "function") {
+      saveData();
+    }
+  }
+}
+
+function setOwnerAddressSettings({ enabled, serviceArea } = {}) {
+  syncAddressConfigFromStore();
+  if (typeof enabled === "boolean") {
+    addressControlState.ownerEnabled = enabled;
+  }
+  if (typeof serviceArea === "string") {
+    addressControlState.serviceArea = serviceArea.trim();
+  }
+  saveAddressConfigToStore();
+  return getAddressSettings();
+}
+
+function setUserAddressSelection(addressText) {
+  syncAddressConfigFromStore();
+  if (!addressControlState.ownerEnabled) {
+    return false;
+  }
+  addressControlState.userAddress = String(addressText || "").trim();
+  saveAddressConfigToStore();
+  return true;
+}
+
+function getAddressSettings() {
+  syncAddressConfigFromStore();
+  return {
+    enabled: addressControlState.ownerEnabled,
+    serviceArea: addressControlState.serviceArea,
+    userAddress: addressControlState.userAddress
+  };
+}
+
 function resolveTitlePixelPos(data, coverWrap, overlayEl) {
   const pos = data && data.titlePos ? data.titlePos : { x: 0, y: 0 };
   const wrapRect = coverWrap ? coverWrap.getBoundingClientRect() : null;
