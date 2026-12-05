@@ -1,4 +1,9 @@
 const CLIENT_SERVICES_CONFIG = Object.freeze({
+  locationService: {
+    enabled: false,
+    apiKey: "",
+    provider: ""
+  },
   otpSms: {
     enabled: false,
     apiKey: "",
@@ -40,20 +45,38 @@ const CLIENT_SERVICES_CONFIG = Object.freeze({
   }
 });
 
+function getOwnerClientServiceOverride(serviceName) {
+  try {
+    const data = typeof getWorkingStoreData === "function"
+      ? getWorkingStoreData()
+      : (typeof storeData !== "undefined" ? storeData : null);
+    if (data && data.clientServicesOverride && typeof data.clientServicesOverride === "object") {
+      return data.clientServicesOverride[serviceName] || null;
+    }
+  } catch (e) {}
+  return null;
+}
+
 function getServiceConfig(serviceName) {
   const raw = CLIENT_SERVICES_CONFIG && CLIENT_SERVICES_CONFIG[serviceName];
   if (!raw || typeof raw !== "object") {
     return { active: false, config: {} };
   }
 
+  const override = getOwnerClientServiceOverride(serviceName);
   const normalized = {};
   let hasValue = false;
 
   Object.keys(raw).forEach((key) => {
     if (key === "enabled") {
-      normalized.enabled = Boolean(raw.enabled);
+      normalized.enabled = override && typeof override.enabled === "boolean"
+        ? override.enabled
+        : Boolean(raw.enabled);
     } else {
-      const val = typeof raw[key] === "string" ? raw[key].trim() : "";
+      const hasOverrideKey = Boolean(override && Object.prototype.hasOwnProperty.call(override, key));
+      const overrideVal = hasOverrideKey && typeof override[key] === "string" ? override[key].trim() : "";
+      const rawVal = typeof raw[key] === "string" ? raw[key].trim() : "";
+      const val = hasOverrideKey ? overrideVal : rawVal;
       normalized[key] = val;
       if (val.length > 0) {
         hasValue = true;
@@ -62,8 +85,9 @@ function getServiceConfig(serviceName) {
   });
 
   const enabled = Boolean(normalized.enabled);
+  const allowToggleWithoutKey = Boolean(override && override.enabled === true);
   return {
-    active: enabled && hasValue,
+    active: enabled && (hasValue || allowToggleWithoutKey),
     config: normalized
   };
 }
