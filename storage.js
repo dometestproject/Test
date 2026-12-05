@@ -586,6 +586,16 @@ window.addEventListener("DOMContentLoaded", function () {
   }
 });
 
+window.addEventListener("storage", function (event) {
+  if (event.key && event.key !== STORAGE_KEY) return;
+  try {
+    storeData = normalizeStoreData(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+  } catch (err) {}
+  if (document.body && document.body.getAttribute("data-page") === "owner") {
+    renderOwnerFiveBoxesAuto();
+  }
+});
+
 function getForgotQuotaKey(phoneRaw) {
   const digits = extractIndianTenDigits(phoneRaw);
   return `forgotQuota_${digits || "unknown"}`;
