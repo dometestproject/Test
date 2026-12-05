@@ -18,6 +18,48 @@ let draftPhoto = (storeData.userProfile && storeData.userProfile.isLoggedIn && s
 let tempManagerPhoto = "";
 let otpCountdownInterval = null;
 
+// Shared OTP Service Helper for Registration & Forgot Password
+function dispatchOtpSmsService(phoneRaw, purpose = "register") {
+  const formattedPhone = formatIndianPhoneWithPrefix(phoneRaw);
+  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
+    const otpCfg = getServiceConfig("otpSms").config;
+    void otpCfg;
+    void formattedPhone;
+    void purpose;
+    return "OTP sent";
+  }
+  return "OTP sent (Demo OTP: 1234)";
+}
+
+function runSharedOtpCountdown({
+  seconds = 30,
+  timerElId,
+  statusElId,
+  onTickState,
+  onExpire
+}) {
+  let left = seconds;
+  const timerEl = document.getElementById(timerElId);
+  if (timerEl) timerEl.textContent = `${left}s`;
+  if (typeof onTickState === "function") onTickState(true);
+
+  const intervalId = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(intervalId);
+      if (typeof onTickState === "function") onTickState(false);
+      if (timerEl) timerEl.textContent = "0s";
+      const statusEl = document.getElementById(statusElId);
+      if (statusEl) statusEl.textContent = "Time expired.";
+      if (typeof onExpire === "function") onExpire();
+    } else if (timerEl) {
+      timerEl.textContent = `${left}s`;
+    }
+  }, 1000);
+
+  return intervalId;
+}
+
 function syncExternalStorageAndLiveService(payloadData) {
   if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
     const dbCfg = getServiceConfig("dataStorage").config;
@@ -1285,22 +1327,17 @@ function getRegisteredAccountsByPhone(phoneRaw) {
 
 function startForgotOtpTimer(seconds = 30) {
   clearInterval(forgotOtpTimerInterval);
-  isForgotTimerRunning = true;
-  let left = seconds;
-
-  const timerEl = document.getElementById("forgotOtpTimerText");
   const againBtn = document.getElementById("forgotAgainSendOtpBtn");
-  if (timerEl) timerEl.textContent = `${left}s`;
   if (againBtn) againBtn.style.display = "none";
 
-  forgotOtpTimerInterval = setInterval(() => {
-    left -= 1;
-    if (left <= 0) {
-      clearInterval(forgotOtpTimerInterval);
-      isForgotTimerRunning = false;
-      if (timerEl) timerEl.textContent = "0s";
-      const statusEl = document.getElementById("forgotOtpStatusMsg");
-      if (statusEl) statusEl.textContent = "Time expired.";
+  forgotOtpTimerInterval = runSharedOtpCountdown({
+    seconds,
+    timerElId: "forgotOtpTimerText",
+    statusElId: "forgotOtpStatusMsg",
+    onTickState: (running) => {
+      isForgotTimerRunning = running;
+    },
+    onExpire: () => {
       if (againBtn) {
         againBtn.style.display = "inline-flex";
         againBtn.style.padding = "6px 10px";
@@ -1312,10 +1349,8 @@ function startForgotOtpTimer(seconds = 30) {
         againBtn.style.color = "#166534";
         againBtn.style.border = "1px solid #86EFAC";
       }
-    } else if (timerEl) {
-      timerEl.textContent = `${left}s`;
     }
-  }, 1000);
+  });
 }
 
 function startForgotPasswordFlow() {
@@ -1407,14 +1442,7 @@ function sendOtpForForgotNewPassword() {
   if (sendOtpBtn) sendOtpBtn.style.display = "none";
   if (otpBox) otpBox.style.display = "flex";
   if (otpInput) otpInput.value = "";
-
-  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
-    const otpCfg = getServiceConfig("otpSms").config;
-    void otpCfg;
-    if (statusEl) statusEl.textContent = "OTP sent";
-  } else {
-    if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
-  }
+  if (statusEl) statusEl.textContent = dispatchOtpSmsService(forgotTargetPhone, "forgot");
 
   startForgotOtpTimer(30);
 }
@@ -1433,14 +1461,7 @@ function againSendForgotOtp() {
 
   if (againBtn) againBtn.style.display = "none";
   if (otpInput) otpInput.value = "";
-
-  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
-    const otpCfg = getServiceConfig("otpSms").config;
-    void otpCfg;
-    if (statusEl) statusEl.textContent = "OTP sent";
-  } else {
-    if (statusEl) statusEl.textContent = "OTP sent (Demo OTP: 1234)";
-  }
+  if (statusEl) statusEl.textContent = dispatchOtpSmsService(forgotTargetPhone, "forgot");
 
   startForgotOtpTimer(30);
 }
@@ -2052,25 +2073,20 @@ function resetOtpOnPhoneChange() {
 
 function startOtpTimer(seconds = 30) {
   clearInterval(otpCountdownInterval);
-  isOtpTimerRunning = true;
-  syncSendOtpButtonState();
-  let left = seconds;
-  const timerEl = document.getElementById("otpTimerText");
-  timerEl.textContent = `${left}s`;
   setAgainSendOtpVisibility(false);
 
-  otpCountdownInterval = setInterval(() => {
-    left -= 1;
-    if (left <= 0) {
-      clearInterval(otpCountdownInterval);
-      isOtpTimerRunning = false;
-      timerEl.textContent = "0s";
-      document.getElementById("otpStatusMsg").textContent = "Time expired.";
+  otpCountdownInterval = runSharedOtpCountdown({
+    seconds,
+    timerElId: "otpTimerText",
+    statusElId: "otpStatusMsg",
+    onTickState: (running) => {
+      isOtpTimerRunning = running;
+      syncSendOtpButtonState();
+    },
+    onExpire: () => {
       setAgainSendOtpVisibility(true);
-    } else {
-      timerEl.textContent = `${left}s`;
     }
-  }, 1000);
+  });
 }
 
 function sendOtpForNumber() {
@@ -2114,13 +2130,7 @@ function sendOtpForNumber() {
     document.getElementById("userOtpInput").value = "";
     syncVerifyOtpButtonOnInput();
 
-    if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
-      const otpCfg = getServiceConfig("otpSms").config;
-      void otpCfg;
-      document.getElementById("otpStatusMsg").textContent = "OTP sent";
-    } else {
-      document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
-    }
+    document.getElementById("otpStatusMsg").textContent = dispatchOtpSmsService(rawPhone, "register");
 
     setOtpStripVisibility(true);
     startOtpTimer(30);
@@ -2156,13 +2166,7 @@ function againSendOtpForNumber() {
     document.getElementById("userOtpInput").value = "";
     syncVerifyOtpButtonOnInput();
 
-    if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
-      const otpCfg = getServiceConfig("otpSms").config;
-      void otpCfg;
-      document.getElementById("otpStatusMsg").textContent = "OTP sent";
-    } else {
-      document.getElementById("otpStatusMsg").textContent = "OTP sent (Demo OTP: 1234)";
-    }
+    document.getElementById("otpStatusMsg").textContent = dispatchOtpSmsService(rawPhone, "register");
 
     startOtpTimer(30);
   }, 180);
