@@ -206,6 +206,21 @@ function getNumericItemPrice(item) {
   return match ? Number(match[1]) : 0;
 }
 
+function buildOrderCheckoutMeta() {
+  const payCfg = typeof getPaymentSettings === "function" ? getPaymentSettings() : null;
+  const addrCfg = typeof getAddressSettings === "function" ? getAddressSettings() : null;
+  const timeCfg = typeof getDeliveryTimeSettings === "function" ? getDeliveryTimeSettings() : null;
+  const daysCfg = typeof getDeliveryDaysSettings === "function" ? getDeliveryDaysSettings() : null;
+
+  return {
+    paymentMethod: payCfg && payCfg.enabled ? (payCfg.selectedMethod || "") : "",
+    deliveryAddress: addrCfg && addrCfg.enabled ? (addrCfg.userAddress || "") : "",
+    serviceArea: addrCfg && addrCfg.enabled ? (addrCfg.serviceArea || "") : "",
+    deliveryDay: daysCfg && daysCfg.enabled ? (daysCfg.selectedDay || "") : "",
+    deliveryTimeSlot: timeCfg && timeCfg.enabled ? (timeCfg.selectedSlot || "") : ""
+  };
+}
+
 function readImageAsDataURL(file, maxWidth = 600) {
   return new Promise((resolve) => {
     if (!file) return resolve(null);
