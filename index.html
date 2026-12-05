@@ -19,6 +19,11 @@
     </div>
   </section>
 
+  <!-- Active Store Services & Options Bar Visible to Users -->
+  <section class="container" id="userActiveServicesBarWrap" style="margin-top:8px;margin-bottom:4px;display:none;">
+    <div id="userActiveServicesChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
+  </section>
+
   <!-- Store Sections -->
   <main class="container" id="sectionsContainer"></main>
 
@@ -36,12 +41,16 @@
         <input type="number" id="orderQty" value="1" min="1" />
       </div>
 
-      <!-- User Delivery Address, Day, Time & Payment Options -->
+      <!-- User Delivery Address, Location, Day, Time & Payment Options -->
       <div id="userStoreCheckoutOptionsBox" style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
         <div class="field no-margin" id="userAddressOptionField" style="display:none;">
           <label for="userOrderAddressInput">Delivery Address</label>
-          <input type="text" id="userOrderAddressInput" placeholder="Enter delivery address" oninput="handleUserAddressInput(this.value)" />
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="text" id="userOrderAddressInput" placeholder="Enter delivery address" oninput="handleUserAddressInput(this.value)" style="flex:1;" />
+            <button type="button" id="userDetectLocationBtn" class="btn-secondary btn-compact" style="display:none;" onclick="detectUserCurrentLocationForAddress()">Location</button>
+          </div>
           <div id="userAddressAreaNote" style="font-size:0.75rem;color:#475569;margin-top:3px;"></div>
+          <div id="userLocationServiceNote" style="font-size:0.74rem;color:#0369a1;margin-top:2px;display:none;"></div>
         </div>
 
         <div class="field no-margin" id="userDeliveryDayField" style="display:none;">
@@ -315,20 +324,81 @@
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
   <script>
+    function renderUserActiveServicesSystemBar() {
+      const wrap = document.getElementById("userActiveServicesBarWrap");
+      const chipsEl = document.getElementById("userActiveServicesChips");
+      if (!wrap || !chipsEl) return;
+
+      const labels = {
+        locationService: "Location",
+        otpSms: "OTP/SMS",
+        whatsapp: "WhatsApp",
+        email: "Email",
+        googleAd: "Google Ad",
+        otherAd: "Ad",
+        dataStorage: "Storage",
+        liveService: "Live",
+        payment: "Payment"
+      };
+
+      const activeList = [];
+      if (typeof CLIENT_SERVICES_CONFIG === "object" && CLIENT_SERVICES_CONFIG && typeof isServiceActive === "function") {
+        Object.keys(CLIENT_SERVICES_CONFIG).forEach((k) => {
+          if (isServiceActive(k)) {
+            activeList.push(labels[k] || k);
+          }
+        });
+      }
+
+      chipsEl.innerHTML = "";
+      if (activeList.length === 0) {
+        wrap.style.display = "none";
+        return;
+      }
+
+      wrap.style.display = "block";
+      activeList.forEach((txt) => {
+        const chip = document.createElement("span");
+        chip.textContent = txt;
+        chip.style.cssText =
+          "display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;font-size:0.74rem;font-weight:700;";
+        chipsEl.appendChild(chip);
+      });
+    }
+
     function renderUserCheckoutOptionsOnStorePage() {
+      renderUserActiveServicesSystemBar();
+
       const addrField = document.getElementById("userAddressOptionField");
       const addrInput = document.getElementById("userOrderAddressInput");
       const addrNote = document.getElementById("userAddressAreaNote");
+      const locBtn = document.getElementById("userDetectLocationBtn");
+      const locNote = document.getElementById("userLocationServiceNote");
+
+      const locSvc = typeof getServiceConfig === "function" ? getServiceConfig("locationService") : null;
+      const locActive = Boolean(locSvc && locSvc.active);
+
       if (addrField && typeof getAddressSettings === "function") {
         const aCfg = getAddressSettings();
-        addrField.style.display = aCfg.enabled ? "block" : "none";
-        if (aCfg.enabled) {
+        addrField.style.display = (aCfg.enabled || locActive) ? "block" : "none";
+        if (aCfg.enabled || locActive) {
           if (addrInput && addrInput.value !== aCfg.userAddress) {
             addrInput.value = aCfg.userAddress || "";
           }
           if (addrNote) {
             addrNote.textContent = aCfg.serviceArea ? `Service Area: ${aCfg.serviceArea}` : "";
           }
+        }
+      }
+
+      if (locBtn) {
+        locBtn.style.display = locActive ? "inline-flex" : "none";
+      }
+      if (locNote) {
+        locNote.style.display = locActive ? "block" : "none";
+        if (locActive) {
+          const prov = locSvc.config && locSvc.config.provider ? locSvc.config.provider : "Location Service";
+          locNote.textContent = `${prov} active`;
         }
       }
 
@@ -370,11 +440,13 @@
 
       const payField = document.getElementById("userPaymentMethodField");
       const paySelect = document.getElementById("userOrderPaymentSelect");
+      const paySvc = typeof getServiceConfig === "function" ? getServiceConfig("payment") : null;
+      const payAllowedByKey = paySvc ? (paySvc.active || !paySvc.config.enabled) : true;
       if (payField && paySelect && typeof getPaymentSettings === "function") {
         const pCfg = getPaymentSettings();
         const hasMethods = Array.isArray(pCfg.methods) && pCfg.methods.length > 0;
-        payField.style.display = pCfg.enabled && hasMethods ? "block" : "none";
-        if (pCfg.enabled && hasMethods) {
+        payField.style.display = pCfg.enabled && hasMethods && payAllowedByKey ? "block" : "none";
+        if (pCfg.enabled && hasMethods && payAllowedByKey) {
           paySelect.innerHTML = "";
           pCfg.methods.forEach((method) => {
             const opt = document.createElement("option");
@@ -385,6 +457,33 @@
           });
         }
       }
+    }
+
+    function detectUserCurrentLocationForAddress() {
+      const addrInput = document.getElementById("userOrderAddressInput");
+      const locNote = document.getElementById("userLocationServiceNote");
+      if (!navigator.geolocation) {
+        if (locNote) locNote.textContent = "Location not supported on this device";
+        return;
+      }
+      if (locNote) locNote.textContent = "Fetching current location...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude.toFixed(5);
+          const lng = pos.coords.longitude.toFixed(5);
+          const coordsText = `Lat ${lat}, Lng ${lng}`;
+          if (addrInput && !addrInput.value.trim()) {
+            addrInput.value = coordsText;
+          }
+          if (typeof setUserAddressSelection === "function") {
+            setUserAddressSelection(addrInput ? addrInput.value : coordsText);
+          }
+          if (locNote) locNote.textContent = `Location detected: ${coordsText}`;
+        },
+        () => {
+          if (locNote) locNote.textContent = "Could not fetch location";
+        }
+      );
     }
 
     function handleUserAddressInput(val) {
