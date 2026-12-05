@@ -21,6 +21,30 @@ const SOFT_POPUP_BTN_BG = "#FFEDE5";
 const SOFT_POPUP_BTN_TEXT = "#9A3412";
 const SOFT_POPUP_BTN_BORDER = "#FDBA74";
 
+const DEFAULT_PAYMENT_CONFIG = {
+  enabled: true,
+  methods: ["UPI", "Card", "COD"],
+  selectedMethod: "UPI"
+};
+
+const DEFAULT_ADDRESS_CONFIG = {
+  enabled: true,
+  serviceArea: "",
+  userAddress: ""
+};
+
+const DEFAULT_DELIVERY_TIME_CONFIG = {
+  enabled: true,
+  slots: ["09:00 - 12:00", "12:00 - 16:00", "16:00 - 20:00"],
+  selectedSlot: "09:00 - 12:00"
+};
+
+const DEFAULT_DELIVERY_DAYS_CONFIG = {
+  enabled: true,
+  activeDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  selectedDay: "Mon"
+};
+
 const DEFAULT_AUTH_SERVICES_CONFIG = {
   registrationEnabled: true,
   loginEnabled: true,
