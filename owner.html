@@ -78,10 +78,10 @@
       </button>
     </div>
 
-    <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock -->
+    <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock Details -->
     <section id="ownerLiveReportCenter" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span style="font-size:0.95rem;font-weight:800;color:#111827;">Owner Live Report &amp; Stock</span>
+        <span style="font-size:0.95rem;font-weight:800;color:#111827;">Owner Live Report</span>
         <button type="button" class="btn-secondary btn-compact" onclick="renderOwnerFullReportAndStock()">Refresh</button>
       </div>
 
@@ -116,10 +116,10 @@
         <div id="reportOrdersList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
       </div>
 
-      <!-- Stock & Item Editor (Out of Stock / Change Item Name & Price) -->
+      <!-- Store Items Stock Details Only -->
       <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
-        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Store Items Stock &amp; Edit</div>
-        <div id="reportStoreItemsStockList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;"></div>
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Store Items Stock Details</div>
+        <div id="reportStoreItemsStockList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
       </div>
     </section>
 
@@ -280,60 +280,20 @@
         }
       }
 
-      if (typeof getOwnerAllStoreItems === "function" && typeof updateOwnerStoreItemStockAndInfo === "function") {
+      if (typeof getOwnerAllStoreItems === "function") {
         const stockListEl = document.getElementById("reportStoreItemsStockList");
         if (stockListEl) {
           stockListEl.innerHTML = "";
           const items = getOwnerAllStoreItems();
           items.forEach((it) => {
             const row = document.createElement("div");
-            row.style.cssText = "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:0.76rem;";
-
-            const top = document.createElement("div");
-            top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;";
-            top.innerHTML = `<span><strong>${it.sectionTitle}</strong></span><span style="font-weight:800;color:${it.inStock ? "#15803d" : "#b91c1c"};">${it.inStock ? "In Stock" : "Out of Stock"}</span>`;
-
-            const inputsRow = document.createElement("div");
-            inputsRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
-
-            const nameInp = document.createElement("input");
-            nameInp.type = "text";
-            nameInp.value = it.name;
-            nameInp.style.cssText = "flex:1;min-width:100px;padding:4px 6px;";
-
-            const priceInp = document.createElement("input");
-            priceInp.type = "text";
-            priceInp.value = String(it.price);
-            priceInp.style.cssText = "width:70px;padding:4px 6px;";
-
-            const stockBtn = document.createElement("button");
-            stockBtn.type = "button";
-            stockBtn.className = "btn-secondary btn-compact";
-            stockBtn.textContent = it.inStock ? "Mark Out" : "Mark In Stock";
-            stockBtn.onclick = () => {
-              updateOwnerStoreItemStockAndInfo(it.sIdx, it.id, { inStock: !it.inStock });
-              renderOwnerFullReportAndStock();
-            };
-
-            const saveBtn = document.createElement("button");
-            saveBtn.type = "button";
-            saveBtn.className = "btn-primary btn-compact";
-            saveBtn.textContent = "Update";
-            saveBtn.onclick = () => {
-              updateOwnerStoreItemStockAndInfo(it.sIdx, it.id, {
-                name: nameInp.value,
-                priceText: priceInp.value
-              });
-              renderOwnerFullReportAndStock();
-            };
-
-            inputsRow.appendChild(nameInp);
-            inputsRow.appendChild(priceInp);
-            inputsRow.appendChild(stockBtn);
-            inputsRow.appendChild(saveBtn);
-
-            row.appendChild(top);
-            row.appendChild(inputsRow);
+            row.style.cssText = "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.76rem;color:#1e293b;";
+            row.innerHTML = `
+              <div>
+                <strong>${it.name}</strong> (${it.sectionTitle}) — <span>${it.priceText || "₹" + it.price}</span>
+              </div>
+              <span style="font-weight:800;color:${it.inStock ? "#15803d" : "#b91c1c"};">${it.inStock ? "In Stock" : "Out of Stock"}</span>
+            `;
             stockListEl.appendChild(row);
           });
         }
