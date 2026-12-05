@@ -337,6 +337,96 @@ function openOwnerChoicesSelectionModal() {
   checkoutBox.appendChild(timeBlock.wrap);
   checkoutBox.appendChild(daysBlock.wrap);
 
+  // Services & Keys ON/OFF and Edit Section
+  const servicesBox = document.createElement("div");
+  servicesBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+
+  const servicesHead = document.createElement("span");
+  servicesHead.textContent = "Services & Keys (ON / OFF & Edit)";
+  servicesHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  servicesBox.appendChild(servicesHead);
+
+  const serviceLabels = {
+    locationService: "Location Service",
+    otpSms: "OTP / SMS",
+    whatsapp: "WhatsApp",
+    email: "Email",
+    googleAd: "Google Ad",
+    otherAd: "Other Ad",
+    dataStorage: "Data Storage",
+    liveService: "Live Service",
+    payment: "Payment Gateway"
+  };
+
+  const existingOverride = data.clientServicesOverride && typeof data.clientServicesOverride === "object"
+    ? data.clientServicesOverride
+    : {};
+  const draftServices = {};
+  const serviceInputRefs = {};
+
+  if (typeof CLIENT_SERVICES_CONFIG === "object" && CLIENT_SERVICES_CONFIG) {
+    Object.keys(CLIENT_SERVICES_CONFIG).forEach((svcName) => {
+      const baseCfg = CLIENT_SERVICES_CONFIG[svcName] || {};
+      const ovCfg = existingOverride[svcName] || {};
+      const curState = typeof getServiceConfig === "function"
+        ? getServiceConfig(svcName).config
+        : { ...baseCfg, ...ovCfg };
+
+      draftServices[svcName] = {
+        enabled: typeof ovCfg.enabled === "boolean" ? ovCfg.enabled : Boolean(baseCfg.enabled)
+      };
+      serviceInputRefs[svcName] = {};
+
+      const svcCard = document.createElement("div");
+      svcCard.style.cssText =
+        "border:1px solid #e2e8f0;background:#ffffff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;";
+
+      const topRow = document.createElement("div");
+      topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+
+      const lbl = document.createElement("span");
+      lbl.textContent = serviceLabels[svcName] || svcName;
+      lbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.style.cssText =
+        "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+
+      const syncSvcBtn = () => {
+        const on = Boolean(draftServices[svcName].enabled);
+        btn.textContent = on ? "Keep (ON)" : "Off";
+        if (on) setButtonActiveAccentStyle(btn);
+        else setButtonSoftIdleStyle(btn);
+      };
+
+      btn.onclick = () => {
+        draftServices[svcName].enabled = !draftServices[svcName].enabled;
+        syncSvcBtn();
+      };
+
+      syncSvcBtn();
+      topRow.appendChild(lbl);
+      topRow.appendChild(btn);
+      svcCard.appendChild(topRow);
+
+      Object.keys(baseCfg).forEach((fieldKey) => {
+        if (fieldKey === "enabled") return;
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.value = curState[fieldKey] || "";
+        inp.placeholder = `${serviceLabels[svcName] || svcName} - ${fieldKey}`;
+        inp.style.cssText =
+          "width:100%;min-height:30px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.76rem;color:#111827;box-sizing:border-box;";
+        serviceInputRefs[svcName][fieldKey] = inp;
+        svcCard.appendChild(inp);
+      });
+
+      servicesBox.appendChild(svcCard);
+    });
+  }
+
   const authBox = document.createElement("div");
   authBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
@@ -403,6 +493,18 @@ function openOwnerChoicesSelectionModal() {
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
 
+    const nextOverrides = {};
+    Object.keys(draftServices).forEach((svcName) => {
+      nextOverrides[svcName] = {
+        enabled: Boolean(draftServices[svcName].enabled)
+      };
+      const refs = serviceInputRefs[svcName] || {};
+      Object.keys(refs).forEach((fKey) => {
+        nextOverrides[svcName][fKey] = (refs[fKey].value || "").trim();
+      });
+    });
+    data.clientServicesOverride = nextOverrides;
+
     const parsedMethods = payMethodsInput.value.split(",").map((s) => s.trim()).filter(Boolean);
     if (typeof setOwnerPaymentSettings === "function") {
       setOwnerPaymentSettings({
@@ -435,6 +537,12 @@ function openOwnerChoicesSelectionModal() {
     }
 
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
+    if (typeof saveData === "function") {
+      saveData();
+    }
+    if (typeof window.renderUserCheckoutOptionsOnStorePage === "function") {
+      window.renderUserCheckoutOptionsOnStorePage();
+    }
     if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
       const liveCfg = getServiceConfig("liveService").config;
       void liveCfg;
@@ -447,6 +555,7 @@ function openOwnerChoicesSelectionModal() {
 
   card.appendChild(header);
   card.appendChild(checkoutBox);
+  card.appendChild(servicesBox);
   card.appendChild(authBox);
   card.appendChild(footer);
   modal.appendChild(card);
