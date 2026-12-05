@@ -299,3 +299,28 @@
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* Owner Live Report & Stock Section Styles */
+#ownerLiveReportCenter,
+#ownerCheckoutDeliverySettingsBox {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+#reportUsersList,
+#reportOrdersList,
+#reportStoreItemsStockList {
+  scrollbar-width: thin;
+}
+
+#reportUsersList > div,
+#reportOrdersList > div,
+#reportStoreItemsStockList > div {
+  box-sizing: border-box;
+  max-width: 100%;
+  word-break: break-word;
+}
