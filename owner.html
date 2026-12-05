@@ -33,64 +33,53 @@
   <!-- Main Owner Page -->
   <main class="owner-panel" id="ownerPanel">
 
-    <!-- Top Two Big Boxes: Box 1 -> Store Editor (owner-edit.js), Box 2 -> Online Users -->
+    <!-- Top Two Big Boxes: Theme-linked background, Black Title Text, No '+' Sign -->
     <div class="owner-top-two-bars">
-      <button type="button" id="ownerBigBoxEditorBtn" class="owner-bar-btn bar-user" onclick="window.location.href='index.html?ownerEdit=1'" title="Store Editor">
-        <span class="bar-plus-center">+</span>
+      <button type="button" id="ownerBigBoxEditorBtn" class="owner-bar-btn" onclick="window.location.href='index.html?ownerEdit=1'">
+        <span class="big-box-black-label">Store Editor</span>
       </button>
-      <button type="button" id="ownerBigBoxOnlineBtn" class="owner-bar-btn bar-expand" onclick="openOnlineUsersModal()" title="Online Users">
-        <span class="bar-plus-center">+</span>
+      <button type="button" id="ownerBigBoxOnlineBtn" class="owner-bar-btn" onclick="openOnlineUsersModal()">
+        <span class="big-box-black-label">Online Users</span>
       </button>
     </div>
 
-    <!-- 5 Dedicated Professional Boxes (No Extra Boxes) -->
+    <!-- 5 Dedicated Professional Boxes (Click any box to open its list) -->
     <div class="clean-boxes-grid" id="ownerFiveBoxesGrid">
+      <button type="button" class="folder-card" data-box-key="orders" onclick="openOwnerCategoryListModal('orders')">
+        <span class="folder-card-title">Orders &amp; Buyers</span>
+      </button>
 
-      <!-- 1. Orders & Buyers -->
-      <div class="folder-card" data-box-key="orders">
-        <div class="owner-file-box-top">
-          <span>Orders &amp; Buyers</span>
-        </div>
-        <div id="ownerBoxOrdersList" class="owner-box-list"></div>
-      </div>
+      <button type="button" class="folder-card" data-box-key="sold" onclick="openOwnerCategoryListModal('sold')">
+        <span class="folder-card-title">Sold Items</span>
+      </button>
 
-      <!-- 2. Sold Items -->
-      <div class="folder-card" data-box-key="sold">
-        <div class="owner-file-box-top">
-          <span>Sold Items</span>
-        </div>
-        <div id="ownerBoxSoldList" class="owner-box-list"></div>
-      </div>
+      <button type="button" class="folder-card" data-box-key="dailySales" onclick="openOwnerCategoryListModal('dailySales')">
+        <span class="folder-card-title">Daily Sales</span>
+      </button>
 
-      <!-- 3. Daily Sales -->
-      <div class="folder-card" data-box-key="dailySales">
-        <div class="owner-file-box-top">
-          <span>Daily Sales</span>
-        </div>
-        <div id="ownerBoxDailySalesList" class="owner-box-list"></div>
-      </div>
+      <button type="button" class="folder-card" data-box-key="newUsers" onclick="openOwnerCategoryListModal('newUsers')">
+        <span class="folder-card-title">New Users</span>
+      </button>
 
-      <!-- 4. New Users -->
-      <div class="folder-card" data-box-key="newUsers">
-        <div class="owner-file-box-top">
-          <span>New Users</span>
-        </div>
-        <div id="ownerBoxNewUsersList" class="owner-box-list"></div>
-      </div>
-
-      <!-- 5. Registered Users -->
-      <div class="folder-card" data-box-key="registeredUsers">
-        <div class="owner-file-box-top">
-          <span>Registered Users</span>
-        </div>
-        <div id="ownerBoxRegisteredUsersList" class="owner-box-list"></div>
-      </div>
-
+      <button type="button" class="folder-card" data-box-key="registeredUsers" onclick="openOwnerCategoryListModal('registeredUsers')">
+        <span class="folder-card-title">Registered Users</span>
+      </button>
     </div>
 
   </main>
 
-  <!-- Read-Only Inspection Modal (View Only - No Edit) -->
+  <!-- Category List Modal (Opens when Owner clicks a box) -->
+  <div class="modal-backdrop z-70" id="ownerCategoryListModal">
+    <div class="modal-card modal-wide">
+      <h3 id="ownerCategoryListTitle">List</h3>
+      <div id="ownerCategoryListBody" class="owner-box-list"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeOwnerCategoryListModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Read-Only Inspection Modal (Opens when Owner clicks an item/profile inside the list) -->
   <div class="modal-backdrop z-75" id="ownerReadOnlyModal">
     <div class="modal-card modal-narrow">
       <h3 id="ownerReadOnlyTitle">Details</h3>
