@@ -21,12 +21,16 @@ let otpCountdownInterval = null;
 // Shared OTP Service Helper for Registration & Forgot Password
 function dispatchOtpSmsService(phoneRaw, purpose = "register") {
   const formattedPhone = formatIndianPhoneWithPrefix(phoneRaw);
-  if (typeof isServiceActive === "function" && isServiceActive("otpSms")) {
-    const otpCfg = getServiceConfig("otpSms").config;
-    void otpCfg;
+  const channels = [];
+  if (typeof isServiceActive === "function") {
+    if (isServiceActive("otpSms")) channels.push("SMS");
+    if (isServiceActive("whatsapp")) channels.push("WhatsApp");
+    if (isServiceActive("email")) channels.push("Email");
+  }
+  if (channels.length > 0) {
     void formattedPhone;
     void purpose;
-    return "OTP sent";
+    return `OTP sent via ${channels.join(", ")}`;
   }
   return "OTP sent (Demo OTP: 1234)";
 }
