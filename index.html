@@ -19,11 +19,6 @@
     </div>
   </section>
 
-  <!-- Active Store Services & Options Bar Visible to Users -->
-  <section class="container" id="userActiveServicesBarWrap" style="margin-top:8px;margin-bottom:4px;display:none;">
-    <div id="userActiveServicesChips" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;"></div>
-  </section>
-
   <!-- Store Sections -->
   <main class="container" id="sectionsContainer"></main>
 
@@ -324,51 +319,7 @@
   <script src="main.js"></script>
   <script src="owner-edit.js"></script>
   <script>
-    function renderUserActiveServicesSystemBar() {
-      const wrap = document.getElementById("userActiveServicesBarWrap");
-      const chipsEl = document.getElementById("userActiveServicesChips");
-      if (!wrap || !chipsEl) return;
-
-      const labels = {
-        locationService: "Location",
-        otpSms: "OTP/SMS",
-        whatsapp: "WhatsApp",
-        email: "Email",
-        googleAd: "Google Ad",
-        otherAd: "Ad",
-        dataStorage: "Storage",
-        liveService: "Live",
-        payment: "Payment"
-      };
-
-      const activeList = [];
-      if (typeof CLIENT_SERVICES_CONFIG === "object" && CLIENT_SERVICES_CONFIG && typeof isServiceActive === "function") {
-        Object.keys(CLIENT_SERVICES_CONFIG).forEach((k) => {
-          if (isServiceActive(k)) {
-            activeList.push(labels[k] || k);
-          }
-        });
-      }
-
-      chipsEl.innerHTML = "";
-      if (activeList.length === 0) {
-        wrap.style.display = "none";
-        return;
-      }
-
-      wrap.style.display = "block";
-      activeList.forEach((txt) => {
-        const chip = document.createElement("span");
-        chip.textContent = txt;
-        chip.style.cssText =
-          "display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;font-size:0.74rem;font-weight:700;";
-        chipsEl.appendChild(chip);
-      });
-    }
-
     function renderUserCheckoutOptionsOnStorePage() {
-      renderUserActiveServicesSystemBar();
-
       const addrField = document.getElementById("userAddressOptionField");
       const addrInput = document.getElementById("userOrderAddressInput");
       const addrNote = document.getElementById("userAddressAreaNote");
