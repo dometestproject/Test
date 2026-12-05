@@ -999,6 +999,10 @@ function renderSections() {
   });
 
   applyBoxSizeStyles();
+
+  if (!OWNER_EDIT_MODE && typeof window.renderUserCheckoutOptionsOnStorePage === "function") {
+    window.renderUserCheckoutOptionsOnStorePage();
+  }
 }
 
 function getTargetBoxCard(sIdx, itemId) {
