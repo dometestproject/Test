@@ -68,6 +68,93 @@
   }
 })();
 
+// Registration Pop-up Address Field & Sync with address.js
+(function attachRegistrationAddressField() {
+  function syncAddressFieldInRegistrationModal() {
+    const profileModal = document.getElementById("userProfileModal");
+    if (!profileModal) return;
+
+    const aCfg = typeof getAddressSettings === "function"
+      ? getAddressSettings()
+      : { enabled: true, serviceArea: "", userAddress: "" };
+
+    let wrap = document.getElementById("regAddressFieldWrap");
+    if (!wrap) {
+      const phoneField = profileModal.querySelector("#userPhone")?.closest(".field");
+      if (!phoneField) return;
+
+      wrap = document.createElement("div");
+      wrap.id = "regAddressFieldWrap";
+      wrap.className = "field";
+
+      const lbl = document.createElement("label");
+      lbl.setAttribute("for", "regUserAddressInput");
+      lbl.textContent = "Delivery Address";
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.id = "regUserAddressInput";
+      inp.placeholder = "Enter delivery address";
+      inp.oninput = (e) => {
+        if (typeof setUserAddressSelection === "function") {
+          setUserAddressSelection(e.target.value);
+        }
+      };
+
+      const note = document.createElement("div");
+      note.id = "regUserAddressAreaNote";
+      note.style.cssText = "font-size:0.75rem;color:#475569;margin-top:3px;";
+
+      wrap.appendChild(lbl);
+      wrap.appendChild(inp);
+      wrap.appendChild(note);
+      phoneField.insertAdjacentElement("afterend", wrap);
+    }
+
+    wrap.style.display = aCfg.enabled ? "" : "none";
+    const inp = document.getElementById("regUserAddressInput");
+    const note = document.getElementById("regUserAddressAreaNote");
+    if (aCfg.enabled) {
+      if (inp && document.activeElement !== inp) {
+        inp.value = aCfg.userAddress || "";
+      }
+      if (note) {
+        note.textContent = aCfg.serviceArea ? `Service Area: ${aCfg.serviceArea}` : "";
+      }
+    }
+  }
+
+  window.syncRegistrationAddressField = syncAddressFieldInRegistrationModal;
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", syncAddressFieldInRegistrationModal, { once: true });
+  } else {
+    syncAddressFieldInRegistrationModal();
+  }
+
+  const startRegObserver = () => {
+    if (!document.body || typeof MutationObserver !== "function") return;
+    const obs = new MutationObserver(() => {
+      const m = document.getElementById("userProfileModal");
+      if (m && m.classList.contains("active")) {
+        syncAddressFieldInRegistrationModal();
+      }
+    });
+    obs.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"]
+    });
+  };
+
+  if (document.body) {
+    startRegObserver();
+  } else {
+    document.addEventListener("DOMContentLoaded", startRegObserver, { once: true });
+  }
+})();
+
 populateAgeDropdownList();
 initPasswordEightCharGuards();
 syncSendOtpVisibilityOnPassword();
@@ -82,6 +169,9 @@ window.addEventListener("storage", () => {
   renderSections();
   applyBoxSizeStyles();
   cleanPopupLabelsAndTitles();
+  if (typeof window.syncRegistrationAddressField === "function") {
+    window.syncRegistrationAddressField();
+  }
   if (OWNER_EDIT_MODE && !draftStoreData) {
     initDraftStoreData();
   }
@@ -104,6 +194,9 @@ if (currentPage === "store") {
   }
 } else if (currentPage === "profile") {
   openRegistrationPopup();
+  if (typeof window.syncRegistrationAddressField === "function") {
+    window.syncRegistrationAddressField();
+  }
 } else if (currentPage === "owner") {
   applyBoxSizeStyles();
   let alreadyVerified = false;
