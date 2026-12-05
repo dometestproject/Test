@@ -1,6 +1,88 @@
 let activeOrderItem = null;
 
+const paymentControlState = {
+  ownerEnabled: true,
+  methods: ["UPI", "Card", "COD"],
+  selectedMethod: "UPI"
+};
+
+function syncPaymentConfigFromStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data && data.paymentConfig && typeof data.paymentConfig === "object") {
+    if (typeof data.paymentConfig.enabled === "boolean") {
+      paymentControlState.ownerEnabled = data.paymentConfig.enabled;
+    }
+    if (Array.isArray(data.paymentConfig.methods) && data.paymentConfig.methods.length > 0) {
+      paymentControlState.methods = [...data.paymentConfig.methods];
+    }
+    if (typeof data.paymentConfig.selectedMethod === "string" && data.paymentConfig.selectedMethod) {
+      paymentControlState.selectedMethod = data.paymentConfig.selectedMethod;
+    }
+  }
+  if (!paymentControlState.methods.includes(paymentControlState.selectedMethod) && paymentControlState.methods.length > 0) {
+    paymentControlState.selectedMethod = paymentControlState.methods[0];
+  }
+}
+
+function savePaymentConfigToStore() {
+  const data = typeof getWorkingStoreData === "function" ? getWorkingStoreData() : (typeof storeData !== "undefined" ? storeData : null);
+  if (data) {
+    data.paymentConfig = {
+      enabled: paymentControlState.ownerEnabled,
+      methods: [...paymentControlState.methods],
+      selectedMethod: paymentControlState.selectedMethod
+    };
+    if (typeof saveData === "function") {
+      saveData();
+    }
+  }
+}
+
+function setOwnerPaymentSettings({ enabled, methods } = {}) {
+  syncPaymentConfigFromStore();
+  if (typeof enabled === "boolean") {
+    paymentControlState.ownerEnabled = enabled;
+  }
+  if (Array.isArray(methods) && methods.length > 0) {
+    paymentControlState.methods = methods.map((m) => String(m).trim()).filter(Boolean);
+    if (paymentControlState.methods.length > 0 && !paymentControlState.methods.includes(paymentControlState.selectedMethod)) {
+      paymentControlState.selectedMethod = paymentControlState.methods[0];
+    }
+  }
+  savePaymentConfigToStore();
+  return getPaymentSettings();
+}
+
+function selectUserPaymentMethod(method) {
+  syncPaymentConfigFromStore();
+  if (!paymentControlState.ownerEnabled) {
+    return false;
+  }
+  const cleanMethod = String(method || "").trim();
+  if (!paymentControlState.methods.includes(cleanMethod)) {
+    return false;
+  }
+  paymentControlState.selectedMethod = cleanMethod;
+  savePaymentConfigToStore();
+  return true;
+}
+
+function getPaymentSettings() {
+  syncPaymentConfigFromStore();
+  return {
+    enabled: paymentControlState.ownerEnabled,
+    methods: [...paymentControlState.methods],
+    selectedMethod: paymentControlState.selectedMethod
+  };
+}
+
 function openOrderModal(sectionIdx, itemId) {
+  syncPaymentConfigFromStore();
+  if (!paymentControlState.ownerEnabled) {
+    alert("Payment is currently turned off.");
+    return;
+  }
+
   const data = getWorkingStoreData();
   const item = data.sections[sectionIdx]?.items.find((i) => i.id === itemId);
   if (!item) return;
@@ -47,6 +129,12 @@ function finalizeOrderRecord(orderRecord) {
 
 function confirmOrder() {
   if (!activeOrderItem) return;
+  syncPaymentConfigFromStore();
+  if (!paymentControlState.ownerEnabled) {
+    alert("Payment is currently turned off.");
+    return;
+  }
+
   const up = storeData.userProfile || {};
   const loggedInUser = Boolean(up.isLoggedIn && up.otpVerified);
   const defaultName = loggedInUser ? ([up.firstName, up.surname].filter(Boolean).join(" ") || "Customer") : "Customer";
@@ -69,6 +157,7 @@ function confirmOrder() {
     itemPrice: unitPrice,
     itemPriceText: formatItemPriceDisplay(activeOrderItem),
     itemImg: activeOrderItem.img || "",
+    paymentMethod: paymentControlState.selectedMethod,
     qty,
     amount
   };
