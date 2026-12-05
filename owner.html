@@ -119,6 +119,51 @@
       </div>
     </section>
 
+    <!-- Owner Live Store Report: Registered & Online Users, Daily/Total Sales, Orders & Stock -->
+    <section id="ownerLiveReportCenter" style="margin-top:12px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:0.95rem;font-weight:800;color:#111827;">Owner Live Report &amp; Stock</span>
+        <button type="button" class="btn-secondary btn-compact" onclick="renderOwnerFullReportAndStock()">Refresh</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        <div class="stat-box">
+          <div class="stat-num" id="reportRegisteredCount">0</div>
+          <div class="stat-label">Registered Users</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportOnlineCount">0</div>
+          <div class="stat-label">Online Now</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportTodaySales">₹0</div>
+          <div class="stat-label">Today's Sales (<span id="reportTodayUnits">0</span> units)</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" id="reportTotalSales">₹0</div>
+          <div class="stat-label">Total Sales (<span id="reportTotalOrders">0</span> orders)</div>
+        </div>
+      </div>
+
+      <!-- Registered & Online Users List -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Registered Users &amp; Online Status</div>
+        <div id="reportUsersList" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Orders & Buyers Report (What item, by whom, at what time, address & payment) -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Orders, Buyers &amp; Time Report</div>
+        <div id="reportOrdersList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+      </div>
+
+      <!-- Stock & Item Editor (Out of Stock / Change Item Name & Price) -->
+      <div style="border:1px solid #e2e8f0;background:#f8fafc;border-radius:10px;padding:10px;">
+        <div style="font-size:0.84rem;font-weight:800;color:#111827;margin-bottom:6px;">Store Items Stock &amp; Edit</div>
+        <div id="reportStoreItemsStockList" style="display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;"></div>
+      </div>
+    </section>
+
     <!-- Clean Boxes Grid -->
     <div class="clean-boxes-grid" id="ownerFoldersGrid"></div>
 
@@ -289,7 +334,133 @@
       alert("Saved!");
     }
 
-    window.addEventListener("DOMContentLoaded", loadOwnerCheckoutDeliverySettingsUI);
+    function renderOwnerFullReportAndStock() {
+      if (typeof getOwnerRegisteredUsersReport === "function") {
+        const uRep = getOwnerRegisteredUsersReport();
+        const regEl = document.getElementById("reportRegisteredCount");
+        const onEl = document.getElementById("reportOnlineCount");
+        const listEl = document.getElementById("reportUsersList");
+        if (regEl) regEl.textContent = String(uRep.totalRegistered);
+        if (onEl) onEl.textContent = String(uRep.onlineCount);
+        if (listEl) {
+          listEl.innerHTML = "";
+          if (uRep.users.length === 0) {
+            listEl.innerHTML = `<div style="font-size:0.78rem;color:#64748b;">No registered users yet.</div>`;
+          } else {
+            uRep.users.forEach((u) => {
+              const name = [u.firstName, u.surname].filter(Boolean).join(" ") || "User";
+              const isOn = Boolean(u.isLoggedIn || (storeData.userProfile && storeData.userProfile.isLoggedIn && storeData.userProfile.phone === u.phone));
+              const row = document.createElement("div");
+              row.style.cssText = "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:0.76rem;color:#1e293b;display:flex;justify-content:space-between;align-items:center;gap:8px;";
+              row.innerHTML = `
+                <div>
+                  <strong>${name}</strong> (${u.phone || "-"})<br/>
+                  <span>Address: ${u.deliveryAddress || "-"}</span>
+                </div>
+                <span style="font-weight:800;color:${isOn ? "#15803d" : "#64748b"};">${isOn ? "ONLINE" : "OFFLINE"}</span>
+              `;
+              listEl.appendChild(row);
+            });
+          }
+        }
+      }
+
+      if (typeof getOwnerOrdersAndSalesReport === "function") {
+        const oRep = getOwnerOrdersAndSalesReport();
+        const todaySalesEl = document.getElementById("reportTodaySales");
+        const todayUnitsEl = document.getElementById("reportTodayUnits");
+        const totalSalesEl = document.getElementById("reportTotalSales");
+        const totalOrdersEl = document.getElementById("reportTotalOrders");
+        const ordersListEl = document.getElementById("reportOrdersList");
+
+        if (todaySalesEl) todaySalesEl.textContent = `₹${oRep.todaySales}`;
+        if (todayUnitsEl) todayUnitsEl.textContent = String(oRep.todayUnits);
+        if (totalSalesEl) totalSalesEl.textContent = `₹${oRep.totalSales}`;
+        if (totalOrdersEl) totalOrdersEl.textContent = String(oRep.totalOrders);
+
+        if (ordersListEl) {
+          ordersListEl.innerHTML = "";
+          if (oRep.orders.length === 0) {
+            ordersListEl.innerHTML = `<div style="font-size:0.78rem;color:#64748b;">No orders placed yet.</div>`;
+          } else {
+            [...oRep.orders].reverse().forEach((ord) => {
+              const row = document.createElement("div");
+              row.style.cssText = "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px;font-size:0.76rem;color:#1e293b;line-height:1.4;";
+              row.innerHTML = `
+                <div><strong>${ord.customer || "Customer"}</strong> (${ord.customerPhone || "-"}) — <strong>${ord.itemName}</strong> x${ord.qty || 1} = <strong>₹${ord.amount || ord.total || 0}</strong></div>
+                <div>Time: ${ord.orderDate || ""} ${ord.orderTime || ""} | Day: ${ord.deliveryDay || "-"} | Slot: ${ord.deliveryTimeSlot || "-"} | Pay: ${ord.paymentMethod || "-"}</div>
+                <div>Address: ${ord.deliveryAddress || "-"}</div>
+              `;
+              ordersListEl.appendChild(row);
+            });
+          }
+        }
+      }
+
+      if (typeof getOwnerAllStoreItems === "function" && typeof updateOwnerStoreItemStockAndInfo === "function") {
+        const stockListEl = document.getElementById("reportStoreItemsStockList");
+        if (stockListEl) {
+          stockListEl.innerHTML = "";
+          const items = getOwnerAllStoreItems();
+          items.forEach((it) => {
+            const row = document.createElement("div");
+            row.style.cssText = "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;font-size:0.76rem;";
+
+            const top = document.createElement("div");
+            top.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:6px;";
+            top.innerHTML = `<span><strong>${it.sectionTitle}</strong></span><span style="font-weight:800;color:${it.inStock ? "#15803d" : "#b91c1c"};">${it.inStock ? "In Stock" : "Out of Stock"}</span>`;
+
+            const inputsRow = document.createElement("div");
+            inputsRow.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;";
+
+            const nameInp = document.createElement("input");
+            nameInp.type = "text";
+            nameInp.value = it.name;
+            nameInp.style.cssText = "flex:1;min-width:100px;padding:4px 6px;";
+
+            const priceInp = document.createElement("input");
+            priceInp.type = "text";
+            priceInp.value = String(it.price);
+            priceInp.style.cssText = "width:70px;padding:4px 6px;";
+
+            const stockBtn = document.createElement("button");
+            stockBtn.type = "button";
+            stockBtn.className = "btn-secondary btn-compact";
+            stockBtn.textContent = it.inStock ? "Mark Out" : "Mark In Stock";
+            stockBtn.onclick = () => {
+              updateOwnerStoreItemStockAndInfo(it.sIdx, it.id, { inStock: !it.inStock });
+              renderOwnerFullReportAndStock();
+            };
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.className = "btn-primary btn-compact";
+            saveBtn.textContent = "Update";
+            saveBtn.onclick = () => {
+              updateOwnerStoreItemStockAndInfo(it.sIdx, it.id, {
+                name: nameInp.value,
+                priceText: priceInp.value
+              });
+              renderOwnerFullReportAndStock();
+            };
+
+            inputsRow.appendChild(nameInp);
+            inputsRow.appendChild(priceInp);
+            inputsRow.appendChild(stockBtn);
+            inputsRow.appendChild(saveBtn);
+
+            row.appendChild(top);
+            row.appendChild(inputsRow);
+            stockListEl.appendChild(row);
+          });
+        }
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", function () {
+      loadOwnerCheckoutDeliverySettingsUI();
+      renderOwnerFullReportAndStock();
+    });
   </script>
 </body>
 </html>
