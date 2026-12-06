@@ -12,6 +12,12 @@ const MAX_USER_AGE = 99;
 const MAX_FORGOT_ATTEMPTS_PER_DAY = 3;
 const FORGOT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
+/* Bottom Dock & Partner Shop Limits */
+const DEFAULT_BOTTOM_DOCK_COUNT = 4;
+const MIN_BOTTOM_DOCK_EXPANDED = 6;
+const DEFAULT_PARTNER_SHOP_COUNT = 20;
+const MAX_PARTNER_SHOP_ITEMS = 50;
+
 const DEFAULT_THEME_COLOR = "#FF631C";
 const DEFAULT_STRIP_BG_COLOR = "#FFEDE5";
 const DEFAULT_STRIP_TEXT_COLOR = "#9A3412";
@@ -65,6 +71,48 @@ const DEFAULT_OWNER_AUTH_OPTIONS = {
   avatarSelectionEnabled: true,
   googleLoginEnabled: true,
   facebookLoginEnabled: true
+};
+
+/* Bottom Dock Default Config (4 Options Initially, 6+ Expandable, Owner Can Hide/Remove) */
+const DEFAULT_BOTTOM_DOCK_CONFIG = {
+  enabled: true,
+  optionCount: 4,
+  options: [
+    { id: "userHub", key: "userHub", label: "Account", icon: "👤", enabled: true },
+    { id: "help", key: "help", label: "Help", icon: "❓", enabled: true },
+    { id: "settings", key: "settings", label: "Settings", icon: "⚙️", enabled: true },
+    { id: "partnerShop", key: "partnerShop", label: "More Shop", icon: "🏪", enabled: true },
+    { id: "custom5", key: "custom5", label: "Offers", icon: "🏷️", enabled: false },
+    { id: "custom6", key: "custom6", label: "Support+", icon: "💬", enabled: false }
+  ]
+};
+
+/* Shop Info & Help Config (Option 2) */
+const DEFAULT_SHOP_HELP_CONFIG = {
+  shopName: "Store Help Desk",
+  address: "",
+  email: "",
+  phone: "",
+  helpNote: "Send your message or item photo for assistance."
+};
+
+/* User Preferences Config (Option 3) */
+const DEFAULT_USER_PREFERENCES = {
+  theme: "light",
+  defaultAddress: "",
+  compactCards: false
+};
+
+/* Partner / Other Shop Items (Option 4: Default 20, Max 50, Mixed Circle & Square) */
+const DEFAULT_PARTNER_SHOP_CONFIG = {
+  title: "Other Shop Items",
+  visibleCount: 20,
+  items: Array.from({ length: 50 }, (_, idx) => ({
+    id: `partner-item-${idx + 1}`,
+    name: `Partner Item ${idx + 1}`,
+    image: "",
+    shape: idx % 2 === 0 ? "circle" : "square"
+  }))
 };
 
 const DEFAULT_BOX_SIZES = {
