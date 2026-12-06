@@ -67,7 +67,9 @@ body {
 /* Layout & Sections */
 .container {
   width: 100%;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 0;
 }
 
 .row-section {
@@ -102,7 +104,7 @@ body {
   font-weight: 600;
 }
 
-/* Row 1: Scrollable Small Rounded Boxes */
+/* Row 1: Scrollable Small Rounded Boxes (Up to 30 + Profile) */
 .five-boxes-row {
   display: flex;
   gap: 8px;
@@ -112,9 +114,6 @@ body {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  margin-left: auto;
-  margin-right: auto;
-  width: fit-content;
 }
 
 .five-boxes-row::-webkit-scrollbar {
@@ -195,9 +194,6 @@ body {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  margin-left: auto;
-  margin-right: auto;
-  width: fit-content;
 }
 
 .scroll-row::-webkit-scrollbar {
