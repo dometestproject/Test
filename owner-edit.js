@@ -209,6 +209,38 @@ function openOwnerChoicesSelectionModal() {
   const authOpts = getOwnerAuthOptions(data);
   const authState = { ...authOpts };
 
+  /* Bottom Dock Draft State */
+  const dockCur = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  let dockEnabledFlag = Boolean(dockCur.enabled);
+  let dockOptionCountVal = Math.max(0, Number(dockCur.optionCount ?? 4));
+  const dockOptionsDraft = Array.isArray(dockCur.options)
+    ? JSON.parse(JSON.stringify(dockCur.options))
+    : [];
+
+  /* Shop Help Draft State */
+  const helpCur = data.shopHelpConfig || {
+    shopName: "Store Help Desk",
+    address: "",
+    email: "",
+    phone: "",
+    helpNote: ""
+  };
+
+  /* Partner Shop Draft State (20 default, up to 50) */
+  const partnerCur = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+  let partnerVisibleCountVal = Math.max(0, Math.min(50, Number(partnerCur.visibleCount ?? 20)));
+  const partnerItemsDraft = Array.isArray(partnerCur.items)
+    ? JSON.parse(JSON.stringify(partnerCur.items))
+    : [];
+
   const payCur = typeof getPaymentSettings === "function"
     ? getPaymentSettings()
     : { enabled: true, methods: ["UPI", "Card", "COD"] };
@@ -248,6 +280,333 @@ function openOwnerChoicesSelectionModal() {
 
   header.appendChild(title);
   header.appendChild(closeBtn);
+
+  /* ========================================================= */
+  /* BOTTOM BAR DOCK SETTINGS (4 to 6+ Options, Hide/Remove)   */
+  /* ========================================================= */
+  const dockBox = document.createElement("div");
+  dockBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+
+  const dockHead = document.createElement("div");
+  dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+
+  const dockTitle = document.createElement("span");
+  dockTitle.textContent = "Bottom Bar & Options";
+  dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+
+  const dockToggleBtn = document.createElement("button");
+  dockToggleBtn.type = "button";
+  dockToggleBtn.style.cssText =
+    "min-width:86px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+
+  const syncDockToggleBtn = () => {
+    dockToggleBtn.textContent = dockEnabledFlag ? "Keep (ON)" : "Remove/Off";
+    if (dockEnabledFlag) setButtonActiveAccentStyle(dockToggleBtn);
+    else setButtonSoftIdleStyle(dockToggleBtn);
+  };
+  dockToggleBtn.onclick = () => {
+    dockEnabledFlag = !dockEnabledFlag;
+    syncDockToggleBtn();
+  };
+  syncDockToggleBtn();
+
+  dockHead.appendChild(dockTitle);
+  dockHead.appendChild(dockToggleBtn);
+  dockBox.appendChild(dockHead);
+
+  const countControlRow = document.createElement("div");
+  countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+
+  const countLbl = document.createElement("span");
+  countLbl.textContent = `Visible Options Count: ${dockOptionCountVal} (Min 6 when expanded)`;
+  countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+
+  const countBtnGroup = document.createElement("div");
+  countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
+
+  const minusOptBtn = document.createElement("button");
+  minusOptBtn.type = "button";
+  minusOptBtn.textContent = "-";
+  minusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+
+  const plusOptBtn = document.createElement("button");
+  plusOptBtn.type = "button";
+  plusOptBtn.textContent = "+";
+  plusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+
+  const expandSixBtn = document.createElement("button");
+  expandSixBtn.type = "button";
+  expandSixBtn.textContent = "6+ Options";
+  expandSixBtn.style.cssText =
+    "padding:5px 8px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(expandSixBtn);
+
+  const syncDockCountText = () => {
+    countLbl.textContent = `Options Count: ${dockOptionCountVal}`;
+  };
+
+  minusOptBtn.onclick = () => {
+    dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
+    syncDockCountText();
+  };
+  plusOptBtn.onclick = () => {
+    while (dockOptionsDraft.length <= dockOptionCountVal) {
+      const n = dockOptionsDraft.length + 1;
+      dockOptionsDraft.push({
+        id: `custom${n}`,
+        key: `custom${n}`,
+        label: `Option ${n}`,
+        icon: "⭐",
+        enabled: true
+      });
+    }
+    dockOptionCountVal += 1;
+    syncDockCountText();
+  };
+  expandSixBtn.onclick = () => {
+    while (dockOptionsDraft.length < 6) {
+      const n = dockOptionsDraft.length + 1;
+      dockOptionsDraft.push({
+        id: `custom${n}`,
+        key: `custom${n}`,
+        label: `Option ${n}`,
+        icon: "⭐",
+        enabled: true
+      });
+    }
+    dockOptionsDraft.forEach((o) => {
+      o.enabled = true;
+    });
+    dockOptionCountVal = Math.max(6, dockOptionCountVal);
+    syncDockCountText();
+  };
+
+  countBtnGroup.appendChild(minusOptBtn);
+  countBtnGroup.appendChild(plusOptBtn);
+  countBtnGroup.appendChild(expandSixBtn);
+  countControlRow.appendChild(countLbl);
+  countControlRow.appendChild(countBtnGroup);
+  dockBox.appendChild(countControlRow);
+
+  /* ========================================================= */
+  /* SHOP INFO & HELP SETTINGS (Option 2)                      */
+  /* ========================================================= */
+  const helpAdminBox = document.createElement("div");
+  helpAdminBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;";
+
+  const helpAdminTitle = document.createElement("span");
+  helpAdminTitle.textContent = "Shop Info & Help Support (Option 2)";
+  helpAdminTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  helpAdminBox.appendChild(helpAdminTitle);
+
+  const shopNameInp = document.createElement("input");
+  shopNameInp.type = "text";
+  shopNameInp.value = helpCur.shopName || "";
+  shopNameInp.placeholder = "Shop Name";
+  shopNameInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+
+  const shopAddrInp = document.createElement("input");
+  shopAddrInp.type = "text";
+  shopAddrInp.value = helpCur.address || "";
+  shopAddrInp.placeholder = "Shop Address";
+  shopAddrInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+
+  const shopEmailInp = document.createElement("input");
+  shopEmailInp.type = "email";
+  shopEmailInp.value = helpCur.email || "";
+  shopEmailInp.placeholder = "Shop Email (for user email help)";
+  shopEmailInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+
+  const shopPhoneInp = document.createElement("input");
+  shopPhoneInp.type = "tel";
+  shopPhoneInp.value = helpCur.phone || "";
+  shopPhoneInp.placeholder = "Shop Phone Number (for call help)";
+  shopPhoneInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+
+  const shopNoteInp = document.createElement("input");
+  shopNoteInp.type = "text";
+  shopNoteInp.value = helpCur.helpNote || "";
+  shopNoteInp.placeholder = "Help Note for Users";
+  shopNoteInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+
+  helpAdminBox.appendChild(shopNameInp);
+  helpAdminBox.appendChild(shopAddrInp);
+  helpAdminBox.appendChild(shopEmailInp);
+  helpAdminBox.appendChild(shopPhoneInp);
+  helpAdminBox.appendChild(shopNoteInp);
+
+  const userHelpMsgs = Array.isArray(data.helpMessages) ? data.helpMessages : [];
+  if (userHelpMsgs.length > 0) {
+    const msgsWrap = document.createElement("div");
+    msgsWrap.style.cssText =
+      "border-top:1px dashed #cbd5e1;padding-top:6px;display:flex;flex-direction:column;gap:5px;max-height:110px;overflow-y:auto;";
+    const msgsHead = document.createElement("span");
+    msgsHead.textContent = `User Help Messages (${userHelpMsgs.length})`;
+    msgsHead.style.cssText = "font-size:0.75rem;font-weight:800;color:#334155;";
+    msgsWrap.appendChild(msgsHead);
+
+    userHelpMsgs.slice(0, 6).forEach((m) => {
+      const mRow = document.createElement("div");
+      mRow.style.cssText =
+        "background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;padding:5px 8px;font-size:0.74rem;display:flex;justify-content:space-between;align-items:center;gap:6px;";
+      mRow.innerHTML = `<div><strong>${m.senderName || "User"}:</strong> ${m.message || "(Photo)"}</div>`;
+      if (m.photo) {
+        const thumb = document.createElement("img");
+        thumb.src = m.photo;
+        thumb.alt = "";
+        thumb.style.cssText = "width:28px;height:28px;object-fit:cover;border-radius:6px;";
+        mRow.appendChild(thumb);
+      }
+      msgsWrap.appendChild(mRow);
+    });
+    helpAdminBox.appendChild(msgsWrap);
+  }
+
+  /* ========================================================= */
+  /* PARTNER / OTHER SHOP ITEMS (Option 4: 20 Default, Max 50) */
+  /* ========================================================= */
+  const partnerAdminBox = document.createElement("div");
+  partnerAdminBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;";
+
+  const partnerAdminTitle = document.createElement("span");
+  partnerAdminTitle.textContent = "Other Shop Showcase (Option 4: 20–50 Items)";
+  partnerAdminTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  partnerAdminBox.appendChild(partnerAdminTitle);
+
+  const partnerTitleInp = document.createElement("input");
+  partnerTitleInp.type = "text";
+  partnerTitleInp.value = partnerCur.title || "Other Shop Items";
+  partnerTitleInp.placeholder = "Popup Title";
+  partnerTitleInp.style.cssText =
+    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;background:#ffffff;color:#111827;";
+  partnerAdminBox.appendChild(partnerTitleInp);
+
+  const partnerCountRow = document.createElement("div");
+  partnerCountRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+
+  const partnerCountLbl = document.createElement("span");
+  partnerCountLbl.textContent = `Boxes Count: ${partnerVisibleCountVal} / 50`;
+  partnerCountLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+
+  const pCountBtns = document.createElement("div");
+  pCountBtns.style.cssText = "display:flex;gap:6px;";
+
+  const pMinusBtn = document.createElement("button");
+  pMinusBtn.type = "button";
+  pMinusBtn.textContent = "-1";
+  pMinusBtn.style.cssText =
+    "padding:4px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.74rem;font-weight:800;cursor:pointer;";
+
+  const pPlusBtn = document.createElement("button");
+  pPlusBtn.type = "button";
+  pPlusBtn.textContent = "+1";
+  pPlusBtn.style.cssText =
+    "padding:4px 8px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.74rem;font-weight:800;cursor:pointer;";
+
+  const pMax50Btn = document.createElement("button");
+  pMax50Btn.type = "button";
+  pMax50Btn.textContent = "Set 50";
+  pMax50Btn.style.cssText =
+    "padding:4px 8px;border-radius:7px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(pMax50Btn);
+
+  const syncPartnerCountLabel = () => {
+    partnerCountLbl.textContent = `Boxes Count: ${partnerVisibleCountVal} / 50`;
+  };
+
+  pMinusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.max(0, partnerVisibleCountVal - 1);
+    syncPartnerCountLabel();
+  };
+  pPlusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.min(50, partnerVisibleCountVal + 1);
+    syncPartnerCountLabel();
+  };
+  pMax50Btn.onclick = () => {
+    partnerVisibleCountVal = 50;
+    syncPartnerCountLabel();
+  };
+
+  pCountBtns.appendChild(pMinusBtn);
+  pCountBtns.appendChild(pPlusBtn);
+  pCountBtns.appendChild(pMax50Btn);
+  partnerCountRow.appendChild(partnerCountLbl);
+  partnerCountRow.appendChild(pCountBtns);
+  partnerAdminBox.appendChild(partnerCountRow);
+
+  /* Quick Editor for Partner Items (Name, Photo URL/Upload, Circle/Square Shape) */
+  const partnerQuickList = document.createElement("div");
+  partnerQuickList.style.cssText =
+    "display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto;padding-top:2px;";
+
+  const partnerFileHiddenInput = document.createElement("input");
+  partnerFileHiddenInput.type = "file";
+  partnerFileHiddenInput.accept = "image/*";
+  partnerFileHiddenInput.style.display = "none";
+  partnerAdminBox.appendChild(partnerFileHiddenInput);
+
+  let activePartnerUploadIdx = -1;
+  partnerFileHiddenInput.onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!f || activePartnerUploadIdx < 0) return;
+    const dataUrl = typeof readImageAsDataURL === "function" ? await readImageAsDataURL(f, 500) : "";
+    if (dataUrl && partnerItemsDraft[activePartnerUploadIdx]) {
+      partnerItemsDraft[activePartnerUploadIdx].image = dataUrl;
+      showBottomSavedPopup(`Photo set for Item ${activePartnerUploadIdx + 1}`);
+    }
+  };
+
+  partnerItemsDraft.slice(0, Math.max(20, partnerVisibleCountVal)).forEach((pItem, idx) => {
+    const row = document.createElement("div");
+    row.style.cssText =
+      "display:flex;align-items:center;gap:5px;background:#ffffff;border:1px solid #e2e8f0;border-radius:7px;padding:4px 6px;";
+
+    const nameIn = document.createElement("input");
+    nameIn.type = "text";
+    nameIn.value = pItem.name || `Item ${idx + 1}`;
+    nameIn.style.cssText =
+      "flex:1;min-width:0;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.74rem;color:#111827;";
+    nameIn.onchange = () => {
+      pItem.name = nameIn.value.trim() || `Item ${idx + 1}`;
+    };
+
+    const shapeSel = document.createElement("select");
+    shapeSel.style.cssText =
+      "padding:3px 5px;border:1px solid #cbd5e1;border-radius:6px;font-size:0.72rem;background:#f8fafc;color:#111827;";
+    shapeSel.innerHTML = `<option value="circle">Circle</option><option value="square">Square</option>`;
+    shapeSel.value = pItem.shape === "square" ? "square" : "circle";
+    shapeSel.onchange = () => {
+      pItem.shape = shapeSel.value === "square" ? "square" : "circle";
+    };
+
+    const photoBtn = document.createElement("button");
+    photoBtn.type = "button";
+    photoBtn.textContent = "Photo";
+    photoBtn.style.cssText =
+      "padding:3px 7px;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;font-size:0.72rem;font-weight:700;cursor:pointer;";
+    photoBtn.onclick = () => {
+      activePartnerUploadIdx = idx;
+      partnerFileHiddenInput.click();
+    };
+
+    row.appendChild(nameIn);
+    row.appendChild(shapeSel);
+    row.appendChild(photoBtn);
+    partnerQuickList.appendChild(row);
+  });
+
+  partnerAdminBox.appendChild(partnerQuickList);
 
   const checkoutBox = document.createElement("div");
   checkoutBox.style.cssText =
@@ -337,7 +696,6 @@ function openOwnerChoicesSelectionModal() {
   checkoutBox.appendChild(timeBlock.wrap);
   checkoutBox.appendChild(daysBlock.wrap);
 
-  // Services & Keys ON/OFF and Edit Section
   const servicesBox = document.createElement("div");
   servicesBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
@@ -493,6 +851,26 @@ function openOwnerChoicesSelectionModal() {
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
 
+    data.bottomDockConfig = {
+      enabled: dockEnabledFlag,
+      optionCount: dockOptionCountVal,
+      options: dockOptionsDraft
+    };
+
+    data.shopHelpConfig = {
+      shopName: (shopNameInp.value || "").trim() || "Store Help Desk",
+      address: (shopAddrInp.value || "").trim(),
+      email: (shopEmailInp.value || "").trim(),
+      phone: (shopPhoneInp.value || "").trim(),
+      helpNote: (shopNoteInp.value || "").trim()
+    };
+
+    data.partnerShopConfig = {
+      title: (partnerTitleInp.value || "").trim() || "Other Shop Items",
+      visibleCount: Math.max(0, Math.min(50, partnerVisibleCountVal)),
+      items: partnerItemsDraft
+    };
+
     const nextOverrides = {};
     Object.keys(draftServices).forEach((svcName) => {
       nextOverrides[svcName] = {
@@ -537,6 +915,9 @@ function openOwnerChoicesSelectionModal() {
     }
 
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
+    if (typeof renderBottomDockBar === "function") {
+      renderBottomDockBar();
+    }
     if (typeof saveData === "function") {
       saveData();
     }
@@ -554,6 +935,9 @@ function openOwnerChoicesSelectionModal() {
   footer.appendChild(applyBtn);
 
   card.appendChild(header);
+  card.appendChild(dockBox);
+  card.appendChild(helpAdminBox);
+  card.appendChild(partnerAdminBox);
   card.appendChild(checkoutBox);
   card.appendChild(servicesBox);
   card.appendChild(authBox);
