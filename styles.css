@@ -68,8 +68,8 @@ body {
 .container {
   width: 100%;
   max-width: 100%;
-  margin: 0 auto;
-  padding: 14px 12px;
+  margin: 0;
+  padding: 14px 0;
 }
 
 .row-section {
