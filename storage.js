@@ -38,6 +38,15 @@ function buildInitialData() {
     { id: "registeredUsers", name: "Registered Users", isCustom: false, entries: [], bigLeftLabel: "Name", bigRightLabel: "Name", customName: "" }
   ];
 
+  const defaultPartnerItems = typeof DEFAULT_PARTNER_SHOP_CONFIG !== "undefined" && Array.isArray(DEFAULT_PARTNER_SHOP_CONFIG.items)
+    ? JSON.parse(JSON.stringify(DEFAULT_PARTNER_SHOP_CONFIG.items))
+    : Array.from({ length: 50 }, (_, idx) => ({
+        id: `partner-item-${idx + 1}`,
+        name: `Partner Item ${idx + 1}`,
+        image: "",
+        shape: idx % 2 === 0 ? "circle" : "square"
+      }));
+
   return {
     storeTitle: "Store Name",
     storeSubtitle: "",
@@ -70,6 +79,41 @@ function buildInitialData() {
       activeDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
       selectedDay: "Mon"
     },
+    bottomDockConfig: typeof DEFAULT_BOTTOM_DOCK_CONFIG !== "undefined"
+      ? JSON.parse(JSON.stringify(DEFAULT_BOTTOM_DOCK_CONFIG))
+      : {
+          enabled: true,
+          optionCount: 4,
+          options: [
+            { id: "userHub", key: "userHub", label: "Account", icon: "👤", enabled: true },
+            { id: "help", key: "help", label: "Help", icon: "❓", enabled: true },
+            { id: "settings", key: "settings", label: "Settings", icon: "⚙️", enabled: true },
+            { id: "partnerShop", key: "partnerShop", label: "More Shop", icon: "🏪", enabled: true }
+          ]
+        },
+    shopHelpConfig: typeof DEFAULT_SHOP_HELP_CONFIG !== "undefined"
+      ? { ...DEFAULT_SHOP_HELP_CONFIG }
+      : {
+          shopName: "Store Help Desk",
+          address: "",
+          email: "",
+          phone: "",
+          helpNote: "Send your message or item photo for assistance."
+        },
+    userPreferences: typeof DEFAULT_USER_PREFERENCES !== "undefined"
+      ? { ...DEFAULT_USER_PREFERENCES }
+      : {
+          theme: "light",
+          defaultAddress: "",
+          compactCards: false
+        },
+    partnerShopConfig: {
+      title: typeof DEFAULT_PARTNER_SHOP_CONFIG !== "undefined" ? DEFAULT_PARTNER_SHOP_CONFIG.title : "Other Shop Items",
+      visibleCount: typeof DEFAULT_PARTNER_SHOP_CONFIG !== "undefined" ? DEFAULT_PARTNER_SHOP_CONFIG.visibleCount : 20,
+      items: defaultPartnerItems
+    },
+    selectedCartItems: [],
+    helpMessages: [],
     themeColor: DEFAULT_THEME_COLOR,
     coverImg: "",
     coverSlots: [""],
@@ -168,6 +212,90 @@ function normalizeStoreData(raw) {
             : base.deliveryDaysConfig.selectedDay
         }
       : { ...base.deliveryDaysConfig, activeDays: [...base.deliveryDaysConfig.activeDays] };
+
+  /* Normalize Bottom Dock Config */
+  const rawDock = data.bottomDockConfig && typeof data.bottomDockConfig === "object" ? data.bottomDockConfig : base.bottomDockConfig;
+  const dockOptions = Array.isArray(rawDock.options) && rawDock.options.length > 0
+    ? rawDock.options.map((opt, idx) => {
+        const fallbackOpt = base.bottomDockConfig.options[idx] || {
+          id: `custom${idx + 1}`,
+          key: `custom${idx + 1}`,
+          label: `Option ${idx + 1}`,
+          icon: "⭐",
+          enabled: true
+        };
+        return {
+          id: String(opt && opt.id ? opt.id : fallbackOpt.id),
+          key: String(opt && opt.key ? opt.key : fallbackOpt.key),
+          label: String(opt && opt.label ? opt.label : fallbackOpt.label),
+          icon: String(opt && opt.icon ? opt.icon : fallbackOpt.icon),
+          enabled: typeof (opt && opt.enabled) === "boolean" ? opt.enabled : fallbackOpt.enabled
+        };
+      })
+    : [...base.bottomDockConfig.options];
+
+  const maxDockAllowed = Math.max(6, dockOptions.length);
+  const rawCount = Number(rawDock.optionCount);
+  const normalizedOptionCount = Number.isFinite(rawCount)
+    ? Math.max(0, Math.min(maxDockAllowed, Math.floor(rawCount)))
+    : base.bottomDockConfig.optionCount;
+
+  data.bottomDockConfig = {
+    enabled: typeof rawDock.enabled === "boolean" ? rawDock.enabled : base.bottomDockConfig.enabled,
+    optionCount: normalizedOptionCount,
+    options: dockOptions
+  };
+
+  /* Normalize Shop Help Config */
+  const rawHelp = data.shopHelpConfig && typeof data.shopHelpConfig === "object" ? data.shopHelpConfig : base.shopHelpConfig;
+  data.shopHelpConfig = {
+    shopName: typeof rawHelp.shopName === "string" && rawHelp.shopName.trim() ? rawHelp.shopName : base.shopHelpConfig.shopName,
+    address: typeof rawHelp.address === "string" ? rawHelp.address : "",
+    email: typeof rawHelp.email === "string" ? rawHelp.email : "",
+    phone: typeof rawHelp.phone === "string" ? rawHelp.phone : "",
+    helpNote: typeof rawHelp.helpNote === "string" ? rawHelp.helpNote : base.shopHelpConfig.helpNote
+  };
+
+  /* Normalize User Preferences */
+  const rawPrefs = data.userPreferences && typeof data.userPreferences === "object" ? data.userPreferences : base.userPreferences;
+  data.userPreferences = {
+    theme: rawPrefs.theme === "dark" ? "dark" : "light",
+    defaultAddress: typeof rawPrefs.defaultAddress === "string" ? rawPrefs.defaultAddress : "",
+    compactCards: Boolean(rawPrefs.compactCards)
+  };
+
+  /* Normalize Partner Shop Config (20 default, up to 50) */
+  const rawPartner = data.partnerShopConfig && typeof data.partnerShopConfig === "object" ? data.partnerShopConfig : base.partnerShopConfig;
+  const maxPartnerLimit = typeof MAX_PARTNER_SHOP_ITEMS === "number" ? MAX_PARTNER_SHOP_ITEMS : 50;
+  const partnerItems = Array.from({ length: maxPartnerLimit }, (_, idx) => {
+    const existing = Array.isArray(rawPartner.items) ? rawPartner.items[idx] : null;
+    const baseItem = base.partnerShopConfig.items[idx] || {
+      id: `partner-item-${idx + 1}`,
+      name: `Partner Item ${idx + 1}`,
+      image: "",
+      shape: idx % 2 === 0 ? "circle" : "square"
+    };
+    return {
+      id: String(existing && existing.id ? existing.id : baseItem.id),
+      name: typeof (existing && existing.name) === "string" && existing.name.trim() ? existing.name : baseItem.name,
+      image: typeof (existing && existing.image) === "string" ? existing.image : "",
+      shape: existing && existing.shape === "square" ? "square" : existing && existing.shape === "circle" ? "circle" : baseItem.shape
+    };
+  });
+
+  const rawVisibleCount = Number(rawPartner.visibleCount);
+  const normalizedVisibleCount = Number.isFinite(rawVisibleCount)
+    ? Math.max(0, Math.min(maxPartnerLimit, Math.floor(rawVisibleCount)))
+    : (typeof DEFAULT_PARTNER_SHOP_COUNT === "number" ? DEFAULT_PARTNER_SHOP_COUNT : 20);
+
+  data.partnerShopConfig = {
+    title: typeof rawPartner.title === "string" && rawPartner.title.trim() ? rawPartner.title : base.partnerShopConfig.title,
+    visibleCount: normalizedVisibleCount,
+    items: partnerItems
+  };
+
+  if (!Array.isArray(data.selectedCartItems)) data.selectedCartItems = [];
+  if (!Array.isArray(data.helpMessages)) data.helpMessages = [];
 
   data.ownerFolders = base.ownerFolders;
   if (!Array.isArray(data.activeUsers)) data.activeUsers = [];
