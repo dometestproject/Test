@@ -20,13 +20,15 @@ let otpCountdownInterval = null;
 let helpAttachedPhotoDataUrl = "";
 
 /* ========================================================= */
-/* BOTTOM DOCK MODALS & HANDLERS (OPTIONS 1 TO 4)            */
+/* BOTTOM DOCK MODALS & HANDLERS                             */
 /* ========================================================= */
 function handleBottomDockOptionClick(optionKey, optionObj) {
-  if (optionKey === "userHub") {
+  if (optionKey === "emptySlot") {
+    return;
+  } else if (optionKey === "userHub") {
     openBottomUserHubModal();
-  } else if (optionKey === "help") {
-    openBottomHelpModal();
+  } else if (optionKey === "helpAndSettings" || optionKey === "help") {
+    openBottomHelpAndSettingsModal();
   } else if (optionKey === "settings") {
     openBottomUserSettingsModal();
   } else if (optionKey === "partnerShop") {
@@ -34,6 +36,94 @@ function handleBottomDockOptionClick(optionKey, optionObj) {
   } else {
     const label = (optionObj && optionObj.label) || optionKey || "Option";
     showFlashNoticePopup(`${label} opened`, 1200);
+  }
+}
+
+function openBottomHelpAndSettingsModal() {
+  openBottomHelpModal();
+  const data = getWorkingStoreData();
+  const prefs = data.userPreferences || { theme: "light", defaultAddress: "", compactCards: false };
+  const helpModal = document.getElementById("bottomHelpModal");
+  if (!helpModal) return;
+
+  const card = helpModal.querySelector(".modal-card");
+  if (!card) return;
+
+  let mergedSettingsBox = document.getElementById("mergedHelpSettingsSection");
+  if (!mergedSettingsBox) {
+    mergedSettingsBox = document.createElement("div");
+    mergedSettingsBox.id = "mergedHelpSettingsSection";
+    mergedSettingsBox.className = "hub-section-block";
+    mergedSettingsBox.style.marginTop = "10px";
+
+    mergedSettingsBox.innerHTML = `
+      <div class="section-mini-title" style="margin-bottom:8px;">User Settings</div>
+      <div class="field">
+        <label>Display Theme</label>
+        <select id="mergedPrefThemeSelect">
+          <option value="light">Light Mode</option>
+          <option value="dark">Dark Mode</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Default Delivery Address</label>
+        <input type="text" id="mergedPrefDefaultAddress" placeholder="Saved address for quick orders" />
+      </div>
+      <div class="field no-margin">
+        <label class="checkbox-inline-label">
+          <input type="checkbox" id="mergedPrefCompactCards" />
+          <span>Compact Item Cards</span>
+        </label>
+      </div>
+    `;
+
+    const actionsEl = card.querySelector(".modal-actions");
+    if (actionsEl) {
+      card.insertBefore(mergedSettingsBox, actionsEl);
+    } else {
+      card.appendChild(mergedSettingsBox);
+    }
+  }
+
+  const tSel = document.getElementById("mergedPrefThemeSelect");
+  const aInp = document.getElementById("mergedPrefDefaultAddress");
+  const cChk = document.getElementById("mergedPrefCompactCards");
+
+  if (tSel) {
+    tSel.value = prefs.theme === "dark" ? "dark" : "light";
+    tSel.onchange = () => {
+      data.userPreferences = {
+        ...(data.userPreferences || {}),
+        theme: tSel.value === "dark" ? "dark" : "light"
+      };
+      if (typeof applyUserPreferencesToPage === "function") applyUserPreferencesToPage(data);
+      if (typeof saveData === "function") saveData();
+    };
+  }
+  if (aInp) {
+    aInp.value = prefs.defaultAddress || "";
+    aInp.onchange = () => {
+      data.userPreferences = {
+        ...(data.userPreferences || {}),
+        defaultAddress: aInp.value.trim()
+      };
+      if (data.userPreferences.defaultAddress && typeof setUserAddressSelection === "function") {
+        setUserAddressSelection(data.userPreferences.defaultAddress);
+      }
+      if (typeof saveData === "function") saveData();
+    };
+  }
+  if (cChk) {
+    cChk.checked = Boolean(prefs.compactCards);
+    cChk.onchange = () => {
+      data.userPreferences = {
+        ...(data.userPreferences || {}),
+        compactCards: Boolean(cChk.checked)
+      };
+      if (typeof applyUserPreferencesToPage === "function") applyUserPreferencesToPage(data);
+      if (typeof applyBoxSizeStyles === "function") applyBoxSizeStyles();
+      if (typeof saveData === "function") saveData();
+    };
   }
 }
 
