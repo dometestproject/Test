@@ -66,6 +66,7 @@
 
       <div class="modal-actions">
         <button type="button" class="btn-secondary" onclick="closeOrderModal()">Cancel</button>
+        <button type="button" class="btn-secondary" onclick="addCurrentModalItemToCart()">+ Select</button>
         <button type="button" class="btn-primary" onclick="confirmOrder()">Confirm Order</button>
       </div>
     </div>
@@ -245,7 +246,7 @@
             <button type="button" id="forgotVerifyOtpBtn" class="btn-primary btn-compact" onclick="verifyForgotPasswordOtp()">Verify</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-            <div id="forgotOtpStatusMsg" style="font-size:0.78rem;font-weight:600;color:#0369A1;"></div>
+            <div id="forgotOtpStatusMsg" class="otp-status-text" style="font-size:0.78rem;font-weight:600;color:#0369A1;"></div>
             <button type="button" id="forgotAgainSendOtpBtn" class="btn-compact" style="display:none;" onclick="againSendForgotOtp()">Again Send OTP</button>
           </div>
         </div>
@@ -298,6 +299,185 @@
         <button type="button" class="btn-secondary" onclick="closePhotoManagerModal()">Cancel</button>
         <button type="button" class="btn-primary" onclick="applyPhotoSelection()">Save</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OPTION 1 MODAL: User Profile + Selected Cart + Order History -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="bottomUserHubModal">
+    <div class="modal-card modal-wide">
+      <h3>My Profile &amp; Orders</h3>
+
+      <!-- Connected User Profile Summary -->
+      <div class="hub-profile-card" id="hubUserProfileCard">
+        <div class="hub-avatar-circle" id="hubUserAvatarBox">👤</div>
+        <div class="hub-profile-details">
+          <div class="hub-profile-name" id="hubUserFullName">Guest User</div>
+          <div class="hub-profile-sub" id="hubUserPhoneText">Tap to complete profile</div>
+        </div>
+        <button type="button" class="btn-secondary btn-compact" onclick="closeBottomModal('bottomUserHubModal'); openUserProfileModal();">Profile</button>
+      </div>
+
+      <!-- Selected Items (Cart) -->
+      <div class="hub-section-block">
+        <div class="hub-section-header">
+          <span class="section-mini-title">Selected Items (Cart)</span>
+          <span class="strip-tag" id="hubCartCountTag">0 items</span>
+        </div>
+        <div id="hubSelectedItemsList" class="hub-items-list">
+          <p class="muted-desc no-margin">No items selected yet.</p>
+        </div>
+        <button type="button" id="orderAllSelectedBtn" class="btn-primary" style="width:100%;margin-top:10px;display:none;" onclick="orderAllSelectedItemsTogether()">
+          Order All Together
+        </button>
+      </div>
+
+      <!-- Purchased History -->
+      <div class="hub-section-block">
+        <div class="hub-section-header">
+          <span class="section-mini-title">Purchased Items</span>
+          <span class="strip-tag" id="hubPurchasedCountTag">0 orders</span>
+        </div>
+        <div id="hubPurchasedItemsList" class="hub-items-list">
+          <p class="muted-desc no-margin">No purchased items yet.</p>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeBottomModal('bottomUserHubModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OPTION 2 MODAL: Shop Info & Help Support (Call/Email/Photo Msg) -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="bottomHelpModal">
+    <div class="modal-card modal-wide">
+      <h3>Help &amp; Shop Info</h3>
+
+      <!-- Owner Shop Details -->
+      <div class="help-shop-box" id="helpShopDetailsBox">
+        <div class="help-shop-title" id="helpShopName">Store Help Desk</div>
+        <div class="help-shop-info" id="helpShopAddress"></div>
+        <div class="help-shop-info" id="helpShopNote"></div>
+
+        <!-- Direct Call & Email Action Buttons (Shown if Owner set Email/Phone) -->
+        <div class="help-contact-actions" id="helpDirectContactRow">
+          <a id="helpCallActionBtn" href="#" class="btn-primary help-action-link" style="display:none;">📞 Call Shop</a>
+          <a id="helpEmailActionBtn" href="#" class="btn-secondary help-action-link" style="display:none;">✉️ Email Shop</a>
+        </div>
+      </div>
+
+      <!-- Send Message + Item Photo for Help -->
+      <div class="hub-section-block" style="margin-top:12px;">
+        <div class="section-mini-title" style="margin-bottom:8px;">Send Help Message</div>
+        <div class="field">
+          <label>Your Message</label>
+          <textarea id="helpUserMessageInput" rows="3" placeholder="Write your question or issue here..." class="help-textarea"></textarea>
+        </div>
+        <div class="field">
+          <label>Attach Item Photo (Optional)</label>
+          <input type="file" id="helpItemPhotoInput" accept="image/*" onchange="previewHelpPhotoAttachment(event)" />
+          <div id="helpPhotoPreviewWrap" class="help-photo-preview" style="display:none;">
+            <img id="helpPhotoPreviewImg" alt="Attached item" />
+            <button type="button" class="btn-danger btn-compact" onclick="clearHelpPhotoAttachment()">Remove</button>
+          </div>
+        </div>
+        <button type="button" class="btn-primary" style="width:100%;" onclick="submitUserHelpMessage()">Send Help Request</button>
+        <div id="helpSubmitStatus" class="verified-badge" style="margin-top:6px;"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeBottomModal('bottomHelpModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OPTION 3 MODAL: User Settings -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="bottomUserSettingsModal">
+    <div class="modal-card modal-narrow">
+      <h3>User Settings</h3>
+
+      <div class="field">
+        <label>Display Theme</label>
+        <select id="userPrefThemeSelect" onchange="applyUserPreferenceSettings()">
+          <option value="light">Light Mode</option>
+          <option value="dark">Dark Mode</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Default Delivery Address</label>
+        <input type="text" id="userPrefDefaultAddress" placeholder="Saved address for quick orders" onchange="applyUserPreferenceSettings()" />
+      </div>
+
+      <div class="field">
+        <label class="checkbox-inline-label">
+          <input type="checkbox" id="userPrefCompactCards" onchange="applyUserPreferenceSettings()" />
+          <span>Compact Item Cards</span>
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeBottomModal('bottomUserSettingsModal')">Close</button>
+        <button type="button" class="btn-primary" onclick="saveAndCloseUserPreferences()">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- OPTION 4 MODAL: Partner / Other Shop Items (Circle & Square Boxes, 20-50) -->
+  <!-- ========================================================= -->
+  <div class="modal-backdrop" id="bottomPartnerShopModal">
+    <div class="modal-card modal-wide">
+      <div class="hub-section-header" style="margin-bottom:10px;">
+        <h3 id="partnerShopModalTitle" style="margin:0;">Other Shop Items</h3>
+        <span class="strip-tag" id="partnerShopCountTag">20 items</span>
+      </div>
+
+      <div id="partnerShopMixedGrid" class="partner-mixed-grid"></div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" onclick="closeBottomModal('bottomPartnerShopModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BOTTOM SLIDE-UP DOCK BAR (Circular Options, Default 4, Up to 6+) -->
+  <!-- ========================================================= -->
+  <div class="bottom-dock-wrapper" id="storeBottomDock">
+    <button type="button" class="bottom-dock-handle" id="bottomDockToggleBtn" onclick="toggleBottomDockDrawer()" aria-label="Toggle Bottom Bar">
+      <span class="dock-handle-pill"></span>
+    </button>
+    <div class="bottom-dock-bar" id="bottomDockOptionsRow">
+      <!-- Option 1: Connected User Profile + Cart + Orders -->
+      <button type="button" class="dock-circle-btn" data-dock-index="0" onclick="handleBottomDockOptionClick('userHub')" title="Profile & Orders">
+        <span class="dock-circle-icon" id="dockProfileAvatarSlot">👤</span>
+        <span class="dock-circle-label">Account</span>
+      </button>
+
+      <!-- Option 2: Help & Shop Info -->
+      <button type="button" class="dock-circle-btn" data-dock-index="1" onclick="handleBottomDockOptionClick('help')" title="Help & Support">
+        <span class="dock-circle-icon">❓</span>
+        <span class="dock-circle-label">Help</span>
+      </button>
+
+      <!-- Option 3: User Settings -->
+      <button type="button" class="dock-circle-btn" data-dock-index="2" onclick="handleBottomDockOptionClick('settings')" title="Settings">
+        <span class="dock-circle-icon">⚙️</span>
+        <span class="dock-circle-label">Settings</span>
+      </button>
+
+      <!-- Option 4: Other Shop Showcase -->
+      <button type="button" class="dock-circle-btn" data-dock-index="3" onclick="handleBottomDockOptionClick('partnerShop')" title="Other Shop">
+        <span class="dock-circle-icon">🏪</span>
+        <span class="dock-circle-label">More Shop</span>
+      </button>
     </div>
   </div>
 
@@ -461,6 +641,18 @@
       }
     }
 
+    function toggleBottomDockDrawer() {
+      const dock = document.getElementById("storeBottomDock");
+      if (dock) {
+        dock.classList.toggle("collapsed");
+      }
+    }
+
+    function closeBottomModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (el) el.classList.remove("active");
+    }
+
     window.addEventListener("DOMContentLoaded", function () {
       if (typeof applyTitlePositionStyle === "function") {
         applyTitlePositionStyle();
@@ -468,6 +660,9 @@
       renderUserCheckoutOptionsOnStorePage();
       if (typeof openInspectItemPopupFromOwner === "function") {
         openInspectItemPopupFromOwner();
+      }
+      if (typeof initBottomDockBar === "function") {
+        initBottomDockBar();
       }
 
       const orderModalEl = document.getElementById("orderModal");
