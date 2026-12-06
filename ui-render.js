@@ -853,6 +853,79 @@ function renderCustomAdSlotElement(adCfg) {
   return outerBox;
 }
 
+function applyUserPreferencesToPage(data) {
+  const prefs = (data && data.userPreferences) || { theme: "light", compactCards: false };
+  document.body.classList.toggle("dark-theme", prefs.theme === "dark");
+  document.body.classList.toggle("compact-cards", Boolean(prefs.compactCards));
+}
+
+function renderBottomDockBar() {
+  const dockEl = document.getElementById("storeBottomDock");
+  const rowEl = document.getElementById("bottomDockOptionsRow");
+  if (!dockEl || !rowEl) return;
+
+  const data = getWorkingStoreData();
+  const dockCfg = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+
+  const activeCount = Math.max(0, Number(dockCfg.optionCount ?? 4));
+  const enabledOptions = (Array.isArray(dockCfg.options) ? dockCfg.options : [])
+    .filter((opt) => opt && opt.enabled !== false)
+    .slice(0, activeCount);
+
+  if (!dockCfg.enabled || enabledOptions.length === 0) {
+    dockEl.classList.add("hidden-by-owner");
+    return;
+  }
+
+  dockEl.classList.remove("hidden-by-owner");
+  rowEl.innerHTML = "";
+
+  const up = data.userProfile || {};
+  const profilePhoto = up.isLoggedIn && up.photo && typeof formatAvatarForStoreBox === "function"
+    ? formatAvatarForStoreBox(up.photo)
+    : "";
+
+  enabledOptions.forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "dock-circle-btn";
+    btn.dataset.dockIndex = String(idx);
+    btn.title = opt.label || "Option";
+    btn.onclick = () => {
+      if (OWNER_EDIT_MODE) return;
+      if (typeof handleBottomDockOptionClick === "function") {
+        handleBottomDockOptionClick(opt.key || opt.id, opt);
+      }
+    };
+
+    const iconSpan = document.createElement("span");
+    iconSpan.className = "dock-circle-icon";
+    if ((opt.key === "userHub" || opt.id === "userHub") && profilePhoto) {
+      iconSpan.innerHTML = `<img src="${profilePhoto}" alt="Profile" />`;
+    } else {
+      iconSpan.textContent = opt.icon || "⭐";
+    }
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "dock-circle-label";
+    labelSpan.textContent = opt.label || `Option ${idx + 1}`;
+
+    btn.appendChild(iconSpan);
+    btn.appendChild(labelSpan);
+    rowEl.appendChild(btn);
+  });
+}
+
+function initBottomDockBar() {
+  const data = getWorkingStoreData();
+  applyUserPreferencesToPage(data);
+  renderBottomDockBar();
+}
+
 function renderSections() {
   const data = getWorkingStoreData();
   const container = document.getElementById("sectionsContainer");
@@ -999,6 +1072,8 @@ function renderSections() {
   });
 
   applyBoxSizeStyles();
+  applyUserPreferencesToPage(data);
+  renderBottomDockBar();
 
   if (!OWNER_EDIT_MODE && typeof window.renderUserCheckoutOptionsOnStorePage === "function") {
     window.renderUserCheckoutOptionsOnStorePage();
@@ -1067,3 +1142,6 @@ function syncTargetBoxPhotoOnScreen(sIdx, itemId, imgUrl) {
 window.applyBoxSizeStyles = applyBoxSizeStyles;
 window.syncStripBarCornerDesign = syncStripBarCornerDesign;
 window.applyCoverHeightStyle = applyCoverHeightStyle;
+window.renderBottomDockBar = renderBottomDockBar;
+window.initBottomDockBar = initBottomDockBar;
+window.applyUserPreferencesToPage = applyUserPreferencesToPage;
