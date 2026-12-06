@@ -209,7 +209,6 @@ function openOwnerChoicesSelectionModal() {
   const authOpts = getOwnerAuthOptions(data);
   const authState = { ...authOpts };
 
-  /* Bottom Dock Draft State */
   const dockCur = data.bottomDockConfig || {
     enabled: true,
     optionCount: 4,
@@ -221,7 +220,6 @@ function openOwnerChoicesSelectionModal() {
     ? JSON.parse(JSON.stringify(dockCur.options))
     : [];
 
-  /* Shop Help Draft State */
   const helpCur = data.shopHelpConfig || {
     shopName: "Store Help Desk",
     address: "",
@@ -230,7 +228,6 @@ function openOwnerChoicesSelectionModal() {
     helpNote: ""
   };
 
-  /* Partner Shop Draft State (20 default, up to 50) */
   const partnerCur = data.partnerShopConfig || {
     title: "Other Shop Items",
     visibleCount: 20,
@@ -281,9 +278,7 @@ function openOwnerChoicesSelectionModal() {
   header.appendChild(title);
   header.appendChild(closeBtn);
 
-  /* ========================================================= */
-  /* BOTTOM BAR DOCK SETTINGS (4 to 6+ Options, Hide/Remove)   */
-  /* ========================================================= */
+  /* Bottom Bar Dock Settings */
   const dockBox = document.createElement("div");
   dockBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
@@ -319,7 +314,7 @@ function openOwnerChoicesSelectionModal() {
   countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
 
   const countLbl = document.createElement("span");
-  countLbl.textContent = `Visible Options Count: ${dockOptionCountVal} (Min 6 when expanded)`;
+  countLbl.textContent = `Options Count: ${dockOptionCountVal}`;
   countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
 
   const countBtnGroup = document.createElement("div");
@@ -391,15 +386,13 @@ function openOwnerChoicesSelectionModal() {
   countControlRow.appendChild(countBtnGroup);
   dockBox.appendChild(countControlRow);
 
-  /* ========================================================= */
-  /* SHOP INFO & HELP SETTINGS (Option 2)                      */
-  /* ========================================================= */
+  /* Shop Info & Help Settings */
   const helpAdminBox = document.createElement("div");
   helpAdminBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;";
 
   const helpAdminTitle = document.createElement("span");
-  helpAdminTitle.textContent = "Shop Info & Help Support (Option 2)";
+  helpAdminTitle.textContent = "Shop Info & Help Support";
   helpAdminTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
   helpAdminBox.appendChild(helpAdminTitle);
 
@@ -471,15 +464,13 @@ function openOwnerChoicesSelectionModal() {
     helpAdminBox.appendChild(msgsWrap);
   }
 
-  /* ========================================================= */
-  /* PARTNER / OTHER SHOP ITEMS (Option 4: 20 Default, Max 50) */
-  /* ========================================================= */
+  /* Partner / Other Shop Items (20 Default, Max 50) */
   const partnerAdminBox = document.createElement("div");
   partnerAdminBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;";
 
   const partnerAdminTitle = document.createElement("span");
-  partnerAdminTitle.textContent = "Other Shop Showcase (Option 4: 20–50 Items)";
+  partnerAdminTitle.textContent = "Other Shop Showcase (20–50 Items)";
   partnerAdminTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
   partnerAdminBox.appendChild(partnerAdminTitle);
 
@@ -544,7 +535,6 @@ function openOwnerChoicesSelectionModal() {
   partnerCountRow.appendChild(pCountBtns);
   partnerAdminBox.appendChild(partnerCountRow);
 
-  /* Quick Editor for Partner Items (Name, Photo URL/Upload, Circle/Square Shape) */
   const partnerQuickList = document.createElement("div");
   partnerQuickList.style.cssText =
     "display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto;padding-top:2px;";
@@ -929,6 +919,7 @@ function openOwnerChoicesSelectionModal() {
       void liveCfg;
     }
     modal.remove();
+    attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
 
@@ -3034,7 +3025,7 @@ function openCustomTextStylePopup(config) {
         opt.value === st.fontFamily &&
         (opt.italic ? "italic" : "normal") === st.fontStyle &&
         Number(opt.weight) === Number(st.fontWeight) &&
-        Number(opt.letterSpacing) === Number(st.letterSpacing);
+        Number(o.letterSpacing) === Number(st.letterSpacing);
       ctrl.setSelected(active);
     });
     syncChooseFontBtnLabel();
@@ -4152,10 +4143,18 @@ function attachOwnerStoreEditHandlers() {
   };
 
   const allStripsHidden = Array.isArray(data.sections) && data.sections.length > 0 && data.sections.every((s) => Boolean(s.barHidden));
+  const dockOnNow = Boolean(data.bottomDockConfig && data.bottomDockConfig.enabled !== false);
 
   toolsRow.appendChild(makeToolBtn("Store Name", () => openStoreNameEditorPopup()));
   toolsRow.appendChild(makeToolBtn("Cover", () => openCoverManagerModal()));
   toolsRow.appendChild(makeToolBtn("Theme Color", () => openCustomColourPickerModal()));
+  toolsRow.appendChild(
+    makeToolBtn(
+      dockOnNow ? "Bottom Bar: ON" : "Bottom Bar: OFF",
+      () => openOwnerChoicesSelectionModal(),
+      !dockOnNow
+    )
+  );
   toolsRow.appendChild(makeToolBtn("Options", () => openOwnerChoicesSelectionModal()));
   toolsRow.appendChild(
     makeToolBtn(
