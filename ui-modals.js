@@ -17,8 +17,398 @@ let isCleaningHistoryManually = false;
 let draftPhoto = (storeData.userProfile && storeData.userProfile.isLoggedIn && storeData.userProfile.photo) || "";
 let tempManagerPhoto = "";
 let otpCountdownInterval = null;
+let helpAttachedPhotoDataUrl = "";
 
-// Shared OTP Service Helper for Registration & Forgot Password
+/* ========================================================= */
+/* BOTTOM DOCK MODALS & HANDLERS (OPTIONS 1 TO 4)            */
+/* ========================================================= */
+function handleBottomDockOptionClick(optionKey, optionObj) {
+  if (optionKey === "userHub") {
+    openBottomUserHubModal();
+  } else if (optionKey === "help") {
+    openBottomHelpModal();
+  } else if (optionKey === "settings") {
+    openBottomUserSettingsModal();
+  } else if (optionKey === "partnerShop") {
+    openBottomPartnerShopModal();
+  } else {
+    const label = (optionObj && optionObj.label) || optionKey || "Option";
+    showFlashNoticePopup(`${label} opened`, 1200);
+  }
+}
+
+function addCurrentModalItemToCart() {
+  const data = getWorkingStoreData();
+  const titleEl = document.getElementById("modalItemTitle");
+  const priceEl = document.getElementById("modalItemPrice");
+  const qtyEl = document.getElementById("orderQty");
+
+  const itemName = titleEl ? titleEl.textContent.trim() : "Item";
+  const rawPriceText = priceEl ? priceEl.textContent : "0";
+  const numericPrice = Number(String(rawPriceText).replace(/[^0-9.]/g, "")) || 0;
+  const qty = Math.max(1, Number(qtyEl ? qtyEl.value : 1) || 1);
+
+  if (!Array.isArray(data.selectedCartItems)) {
+    data.selectedCartItems = [];
+  }
+
+  data.selectedCartItems.push({
+    id: `cart-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    name: itemName,
+    price: numericPrice,
+    qty,
+    addedAt: new Date().toLocaleString("en-IN")
+  });
+
+  if (typeof saveData === "function") saveData();
+  if (typeof closeOrderModal === "function") closeOrderModal();
+  showFlashNoticePopup(`${itemName} selected`, 1200);
+}
+
+function openBottomUserHubModal() {
+  const modal = document.getElementById("bottomUserHubModal");
+  if (!modal) return;
+
+  const data = getWorkingStoreData();
+  const up = data.userProfile || {};
+  const fullName = [up.firstName, up.surname].filter(Boolean).join(" ").trim() || "Guest User";
+
+  const avatarBox = document.getElementById("hubUserAvatarBox");
+  if (avatarBox) {
+    if (up.isLoggedIn && up.photo) {
+      const pic = typeof formatAvatarForStoreBox === "function" ? formatAvatarForStoreBox(up.photo) : up.photo;
+      avatarBox.innerHTML = `<img src="${pic}" alt="User" />`;
+    } else {
+      avatarBox.textContent = "👤";
+    }
+  }
+
+  const nameEl = document.getElementById("hubUserFullName");
+  const subEl = document.getElementById("hubUserPhoneText");
+  if (nameEl) nameEl.textContent = fullName;
+  if (subEl) {
+    subEl.textContent = up.phone ? `${up.phone}${up.isLoggedIn ? " • Logged In" : ""}` : "Tap Profile to register or login";
+  }
+
+  const cartItems = Array.isArray(data.selectedCartItems) ? data.selectedCartItems : [];
+  const cartListEl = document.getElementById("hubSelectedItemsList");
+  const cartTagEl = document.getElementById("hubCartCountTag");
+  const orderAllBtn = document.getElementById("orderAllSelectedBtn");
+
+  if (cartTagEl) cartTagEl.textContent = `${cartItems.length} items`;
+  if (orderAllBtn) orderAllBtn.style.display = cartItems.length > 0 ? "block" : "none";
+
+  if (cartListEl) {
+    if (cartItems.length === 0) {
+      cartListEl.innerHTML = `<p class="muted-desc no-margin">No items selected yet.</p>`;
+    } else {
+      cartListEl.innerHTML = "";
+      cartItems.forEach((cItem, idx) => {
+        const row = document.createElement("div");
+        row.className = "hub-item-row";
+        const lineTotal = (Number(cItem.price) || 0) * (Number(cItem.qty) || 1);
+        row.innerHTML = `
+          <div>
+            <strong>${cItem.name || "Item"}</strong>
+            <div style="font-size:0.75rem;color:var(--muted);">Qty: ${cItem.qty || 1} • ₹${lineTotal}</div>
+          </div>
+          <button type="button" class="btn-danger" data-remove-cart-idx="${idx}">Remove</button>
+        `;
+        const delBtn = row.querySelector("[data-remove-cart-idx]");
+        if (delBtn) {
+          delBtn.onclick = () => {
+            data.selectedCartItems.splice(idx, 1);
+            if (typeof saveData === "function") saveData();
+            openBottomUserHubModal();
+          };
+        }
+        cartListEl.appendChild(row);
+      });
+    }
+  }
+
+  const orders = Array.isArray(data.orders) ? data.orders : [];
+  const purchasedListEl = document.getElementById("hubPurchasedItemsList");
+  const purchasedTagEl = document.getElementById("hubPurchasedCountTag");
+
+  if (purchasedTagEl) purchasedTagEl.textContent = `${orders.length} orders`;
+  if (purchasedListEl) {
+    if (orders.length === 0) {
+      purchasedListEl.innerHTML = `<p class="muted-desc no-margin">No purchased items yet.</p>`;
+    } else {
+      purchasedListEl.innerHTML = "";
+      [...orders].reverse().forEach((ord) => {
+        const row = document.createElement("div");
+        row.className = "hub-item-row";
+        const amt = ord.amount || ord.total || 0;
+        row.innerHTML = `
+          <div>
+            <strong>${ord.itemName || "Item"}</strong>
+            <div style="font-size:0.75rem;color:var(--muted);">Qty: ${ord.qty || 1} • ${ord.orderDate || ""}</div>
+          </div>
+          <strong>₹${amt}</strong>
+        `;
+        purchasedListEl.appendChild(row);
+      });
+    }
+  }
+
+  modal.classList.add("active");
+  pushPopupBackState();
+}
+
+function orderAllSelectedItemsTogether() {
+  const data = getWorkingStoreData();
+  const cartItems = Array.isArray(data.selectedCartItems) ? [...data.selectedCartItems] : [];
+  if (cartItems.length === 0) return;
+
+  if (!Array.isArray(data.orders)) data.orders = [];
+  const up = data.userProfile || {};
+  const buyerName = [up.firstName, up.surname].filter(Boolean).join(" ").trim() || "Customer";
+  const buyerPhone = up.phone || "";
+  const nowObj = new Date();
+  const orderDate = nowObj.toLocaleDateString("en-IN");
+  const orderTime = nowObj.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+  const deliveryAddr = (data.userPreferences && data.userPreferences.defaultAddress)
+    || (data.addressConfig && data.addressConfig.userAddress)
+    || "";
+
+  cartItems.forEach((cItem) => {
+    const qty = Math.max(1, Number(cItem.qty) || 1);
+    const unitPrice = Number(cItem.price) || 0;
+    const totalAmount = unitPrice * qty;
+    data.orders.push({
+      id: `ord-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+      customer: buyerName,
+      customerPhone: buyerPhone,
+      itemId: cItem.id || "",
+      itemName: cItem.name || "Item",
+      itemImg: cItem.img || "",
+      qty,
+      amount: totalAmount,
+      total: totalAmount,
+      orderDate,
+      orderTime,
+      createdAt: nowObj.toISOString(),
+      deliveryAddress: deliveryAddr,
+      paymentMethod: (data.paymentConfig && data.paymentConfig.selectedMethod) || "COD",
+      deliveryDay: (data.deliveryDaysConfig && data.deliveryDaysConfig.selectedDay) || "-",
+      deliveryTimeSlot: (data.deliveryTimeConfig && data.deliveryTimeConfig.selectedSlot) || "-",
+      batchOrder: true
+    });
+  });
+
+  data.selectedCartItems = [];
+  if (typeof saveData === "function") saveData();
+  openBottomUserHubModal();
+  showFlashNoticePopup("All selected items ordered together", 1500);
+}
+
+function openBottomHelpModal() {
+  const modal = document.getElementById("bottomHelpModal");
+  if (!modal) return;
+
+  const data = getWorkingStoreData();
+  const helpCfg = data.shopHelpConfig || {};
+
+  const nameEl = document.getElementById("helpShopName");
+  const addrEl = document.getElementById("helpShopAddress");
+  const noteEl = document.getElementById("helpShopNote");
+  const callBtn = document.getElementById("helpCallActionBtn");
+  const emailBtn = document.getElementById("helpEmailActionBtn");
+  const statusEl = document.getElementById("helpSubmitStatus");
+
+  if (nameEl) nameEl.textContent = helpCfg.shopName || "Store Help Desk";
+  if (addrEl) {
+    addrEl.textContent = helpCfg.address ? `Address: ${helpCfg.address}` : "";
+    addrEl.style.display = helpCfg.address ? "block" : "none";
+  }
+  if (noteEl) {
+    noteEl.textContent = helpCfg.helpNote || "";
+    noteEl.style.display = helpCfg.helpNote ? "block" : "none";
+  }
+
+  const cleanPhone = String(helpCfg.phone || "").replace(/[^0-9+]/g, "");
+  if (callBtn) {
+    if (cleanPhone) {
+      callBtn.href = `tel:${cleanPhone}`;
+      callBtn.style.display = "inline-flex";
+    } else {
+      callBtn.style.display = "none";
+    }
+  }
+
+  const cleanEmail = String(helpCfg.email || "").trim();
+  if (emailBtn) {
+    if (cleanEmail) {
+      emailBtn.href = `mailto:${encodeURIComponent(cleanEmail)}`;
+      emailBtn.style.display = "inline-flex";
+    } else {
+      emailBtn.style.display = "none";
+    }
+  }
+
+  if (statusEl) statusEl.textContent = "";
+  modal.classList.add("active");
+  pushPopupBackState();
+}
+
+async function previewHelpPhotoAttachment(event) {
+  const file = event && event.target && event.target.files ? event.target.files[0] : null;
+  if (!file) return;
+  const dataUrl = typeof readImageAsDataURL === "function" ? await readImageAsDataURL(file, 700) : "";
+  if (!dataUrl) return;
+  helpAttachedPhotoDataUrl = dataUrl;
+  const wrap = document.getElementById("helpPhotoPreviewWrap");
+  const img = document.getElementById("helpPhotoPreviewImg");
+  if (img) img.src = dataUrl;
+  if (wrap) wrap.style.display = "flex";
+}
+
+function clearHelpPhotoAttachment() {
+  helpAttachedPhotoDataUrl = "";
+  const inp = document.getElementById("helpItemPhotoInput");
+  const wrap = document.getElementById("helpPhotoPreviewWrap");
+  const img = document.getElementById("helpPhotoPreviewImg");
+  if (inp) inp.value = "";
+  if (img) img.removeAttribute("src");
+  if (wrap) wrap.style.display = "none";
+}
+
+function submitUserHelpMessage() {
+  const msgInp = document.getElementById("helpUserMessageInput");
+  const statusEl = document.getElementById("helpSubmitStatus");
+  const messageText = msgInp ? msgInp.value.trim() : "";
+
+  if (!messageText && !helpAttachedPhotoDataUrl) {
+    if (statusEl) statusEl.textContent = "Please write a message or attach an item photo.";
+    return;
+  }
+
+  const data = getWorkingStoreData();
+  if (!Array.isArray(data.helpMessages)) data.helpMessages = [];
+  const up = data.userProfile || {};
+  const senderName = [up.firstName, up.surname].filter(Boolean).join(" ").trim() || "Customer";
+
+  data.helpMessages.unshift({
+    id: `help-${Date.now()}`,
+    senderName,
+    senderPhone: up.phone || "",
+    message: messageText,
+    photo: helpAttachedPhotoDataUrl || "",
+    createdAt: new Date().toLocaleString("en-IN")
+  });
+
+  if (typeof saveData === "function") saveData();
+  if (msgInp) msgInp.value = "";
+  clearHelpPhotoAttachment();
+  if (statusEl) statusEl.textContent = "Help message sent to store owner.";
+}
+
+function openBottomUserSettingsModal() {
+  const modal = document.getElementById("bottomUserSettingsModal");
+  if (!modal) return;
+
+  const data = getWorkingStoreData();
+  const prefs = data.userPreferences || { theme: "light", defaultAddress: "", compactCards: false };
+
+  const themeSel = document.getElementById("userPrefThemeSelect");
+  const addrInp = document.getElementById("userPrefDefaultAddress");
+  const compactChk = document.getElementById("userPrefCompactCards");
+
+  if (themeSel) themeSel.value = prefs.theme === "dark" ? "dark" : "light";
+  if (addrInp) addrInp.value = prefs.defaultAddress || "";
+  if (compactChk) compactChk.checked = Boolean(prefs.compactCards);
+
+  modal.classList.add("active");
+  pushPopupBackState();
+}
+
+function applyUserPreferenceSettings() {
+  const data = getWorkingStoreData();
+  const themeSel = document.getElementById("userPrefThemeSelect");
+  const addrInp = document.getElementById("userPrefDefaultAddress");
+  const compactChk = document.getElementById("userPrefCompactCards");
+
+  data.userPreferences = {
+    theme: themeSel && themeSel.value === "dark" ? "dark" : "light",
+    defaultAddress: addrInp ? addrInp.value.trim() : "",
+    compactCards: Boolean(compactChk && compactChk.checked)
+  };
+
+  if (data.userPreferences.defaultAddress && typeof setUserAddressSelection === "function") {
+    setUserAddressSelection(data.userPreferences.defaultAddress);
+  }
+  if (typeof applyUserPreferencesToPage === "function") {
+    applyUserPreferencesToPage(data);
+  }
+  if (typeof applyBoxSizeStyles === "function") {
+    applyBoxSizeStyles();
+  }
+}
+
+function saveAndCloseUserPreferences() {
+  applyUserPreferenceSettings();
+  if (typeof saveData === "function") saveData();
+  closeBottomModal("bottomUserSettingsModal");
+  showFlashNoticePopup("Settings saved", 1100);
+}
+
+function openBottomPartnerShopModal() {
+  const modal = document.getElementById("bottomPartnerShopModal");
+  if (!modal) return;
+
+  const data = getWorkingStoreData();
+  const partnerCfg = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+
+  const titleEl = document.getElementById("partnerShopModalTitle");
+  const countTagEl = document.getElementById("partnerShopCountTag");
+  const gridEl = document.getElementById("partnerShopMixedGrid");
+
+  const maxLimit = typeof MAX_PARTNER_SHOP_ITEMS === "number" ? MAX_PARTNER_SHOP_ITEMS : 50;
+  const count = Math.max(0, Math.min(maxLimit, Number(partnerCfg.visibleCount ?? 20)));
+  const items = (Array.isArray(partnerCfg.items) ? partnerCfg.items : []).slice(0, count);
+
+  if (titleEl) titleEl.textContent = partnerCfg.title || "Other Shop Items";
+  if (countTagEl) countTagEl.textContent = `${items.length} items`;
+
+  if (gridEl) {
+    gridEl.innerHTML = "";
+    items.forEach((item, idx) => {
+      const shapeClass = item.shape === "square" ? "shape-square" : "shape-circle";
+      const card = document.createElement("div");
+      card.className = "partner-item-card";
+
+      const thumb = document.createElement("div");
+      thumb.className = `partner-item-thumb ${shapeClass}`;
+      if (item.image) {
+        thumb.innerHTML = `<img src="${item.image}" alt="${item.name || "Item"}" />`;
+      } else {
+        thumb.innerHTML = `<span style="font-size:0.72rem;font-weight:700;color:#475569;">#${idx + 1}</span>`;
+      }
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "partner-item-name";
+      nameEl.textContent = item.name || `Item ${idx + 1}`;
+      nameEl.title = nameEl.textContent;
+
+      card.appendChild(thumb);
+      card.appendChild(nameEl);
+      gridEl.appendChild(card);
+    });
+  }
+
+  modal.classList.add("active");
+  pushPopupBackState();
+}
+
+/* ========================================================= */
+/* EXISTING PROFILE, LOGIN, OTP & MODAL FUNCTIONS            */
+/* ========================================================= */
 function dispatchOtpSmsService(phoneRaw, purpose = "register") {
   const formattedPhone = formatIndianPhoneWithPrefix(phoneRaw);
   const channels = [];
@@ -131,6 +521,18 @@ function getTopActivePopupCloseFn() {
     };
   }
 
+  if (document.getElementById("bottomPartnerShopModal")?.classList.contains("active")) {
+    return () => closeBottomModal("bottomPartnerShopModal");
+  }
+  if (document.getElementById("bottomUserSettingsModal")?.classList.contains("active")) {
+    return () => closeBottomModal("bottomUserSettingsModal");
+  }
+  if (document.getElementById("bottomHelpModal")?.classList.contains("active")) {
+    return () => closeBottomModal("bottomHelpModal");
+  }
+  if (document.getElementById("bottomUserHubModal")?.classList.contains("active")) {
+    return () => closeBottomModal("bottomUserHubModal");
+  }
   if (document.getElementById("photoManagerModal")?.classList.contains("active")) {
     return closePhotoManagerModal;
   }
