@@ -73,21 +73,26 @@ const DEFAULT_OWNER_AUTH_OPTIONS = {
   facebookLoginEnabled: true
 };
 
-/* Bottom Dock Default Config (4 Options Initially, 6+ Expandable, Owner Can Hide/Remove) */
+/* Bottom Dock Default Config:
+   1: Account (userHub)
+   2: More Shop (partnerShop - old #4)
+   3: Empty slot (emptySlot)
+   4: Help & Settings combined (helpAndSettings)
+*/
 const DEFAULT_BOTTOM_DOCK_CONFIG = {
   enabled: true,
   optionCount: 4,
   options: [
     { id: "userHub", key: "userHub", label: "Account", icon: "👤", enabled: true },
-    { id: "help", key: "help", label: "Help", icon: "❓", enabled: true },
-    { id: "settings", key: "settings", label: "Settings", icon: "⚙️", enabled: true },
     { id: "partnerShop", key: "partnerShop", label: "More Shop", icon: "🏪", enabled: true },
+    { id: "emptySlot", key: "emptySlot", label: "", icon: "", enabled: true },
+    { id: "helpAndSettings", key: "helpAndSettings", label: "Help & Set", icon: "🛠️", enabled: true },
     { id: "custom5", key: "custom5", label: "Offers", icon: "🏷️", enabled: false },
     { id: "custom6", key: "custom6", label: "Support+", icon: "💬", enabled: false }
   ]
 };
 
-/* Shop Info & Help Config (Option 2) */
+/* Shop Info & Help Config */
 const DEFAULT_SHOP_HELP_CONFIG = {
   shopName: "Store Help Desk",
   address: "",
@@ -96,14 +101,14 @@ const DEFAULT_SHOP_HELP_CONFIG = {
   helpNote: "Send your message or item photo for assistance."
 };
 
-/* User Preferences Config (Option 3) */
+/* User Preferences Config */
 const DEFAULT_USER_PREFERENCES = {
   theme: "light",
   defaultAddress: "",
   compactCards: false
 };
 
-/* Partner / Other Shop Items (Option 4: Default 20, Max 50, Mixed Circle & Square) */
+/* Partner / Other Shop Items (Default 20, Max 50, Mixed Circle & Square) */
 const DEFAULT_PARTNER_SHOP_CONFIG = {
   title: "Other Shop Items",
   visibleCount: 20,
