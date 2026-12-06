@@ -890,13 +890,14 @@ function renderBottomDockBar() {
     : "";
 
   enabledOptions.forEach((opt, idx) => {
+    const isEmptySlot = (opt.key === "emptySlot" || opt.id === "emptySlot");
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "dock-circle-btn";
+    btn.className = "dock-circle-btn" + (isEmptySlot ? " empty-slot-btn" : "");
     btn.dataset.dockIndex = String(idx);
-    btn.title = opt.label || "Option";
+    btn.title = isEmptySlot ? "" : (opt.label || "Option");
     btn.onclick = () => {
-      if (OWNER_EDIT_MODE) return;
+      if (OWNER_EDIT_MODE || isEmptySlot) return;
       if (typeof handleBottomDockOptionClick === "function") {
         handleBottomDockOptionClick(opt.key || opt.id, opt);
       }
@@ -906,13 +907,13 @@ function renderBottomDockBar() {
     iconSpan.className = "dock-circle-icon";
     if ((opt.key === "userHub" || opt.id === "userHub") && profilePhoto) {
       iconSpan.innerHTML = `<img src="${profilePhoto}" alt="Profile" />`;
-    } else {
+    } else if (!isEmptySlot) {
       iconSpan.textContent = opt.icon || "⭐";
     }
 
     const labelSpan = document.createElement("span");
     labelSpan.className = "dock-circle-label";
-    labelSpan.textContent = opt.label || `Option ${idx + 1}`;
+    labelSpan.textContent = isEmptySlot ? "" : (opt.label || `Option ${idx + 1}`);
 
     btn.appendChild(iconSpan);
     btn.appendChild(labelSpan);
