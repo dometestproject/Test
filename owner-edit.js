@@ -1,5 +1,6 @@
-console.log("OWNER_EDIT_COMPLETE_V102");
+console.log("OWNER_EDIT_COMPLETE_V103");
 let pendingOwnerEditSlot = null;
+let partnerSwapSectionsOrder = false;
 
 function ensureCoverTitleAtBottom(coverWrap) {
   if (!coverWrap) return;
@@ -191,6 +192,294 @@ function removeBottomDockEditorBarIfExists() {
   if (existing) existing.remove();
 }
 
+function ensureDockOptionEnabled(dockCfg, keyName, fallbackLabel, fallbackIcon, enableBool) {
+  if (!Array.isArray(dockCfg.options)) dockCfg.options = [];
+  let idx = dockCfg.options.findIndex((o) => o && (o.key === keyName || o.id === keyName));
+  if (idx < 0) {
+    dockCfg.options.push({
+      id: keyName,
+      key: keyName,
+      label: fallbackLabel,
+      icon: fallbackIcon,
+      enabled: Boolean(enableBool)
+    });
+  } else {
+    dockCfg.options[idx].enabled = Boolean(enableBool);
+  }
+}
+
+function renderGroupedPartnerShopPopup(data) {
+  const modal = document.getElementById("bottomPartnerShopModal");
+  if (!modal) return;
+  const partnerCfg = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+  const titleEl = document.getElementById("partnerShopModalTitle");
+  const countTagEl = document.getElementById("partnerShopCountTag");
+  const gridEl = document.getElementById("partnerShopMixedGrid");
+  if (!gridEl) return;
+
+  const maxLimit = typeof MAX_PARTNER_SHOP_ITEMS === "number" ? MAX_PARTNER_SHOP_ITEMS : 50;
+  const count = Math.max(0, Math.min(maxLimit, Number(partnerCfg.visibleCount ?? 20)));
+  if (!Array.isArray(partnerCfg.items)) partnerCfg.items = [];
+  const visibleItems = partnerCfg.items.slice(0, count);
+
+  if (titleEl) titleEl.textContent = partnerCfg.title || "Other Shop Items";
+  if (countTagEl) countTagEl.textContent = `${visibleItems.length} items`;
+
+  gridEl.innerHTML = "";
+  gridEl.style.display = "flex";
+  gridEl.style.flexDirection = "column";
+  gridEl.style.gap = "12px";
+
+  const fileInput = ensureOwnerInlineFileInput();
+
+  const circles = visibleItems
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.shape !== "square");
+  const squares = visibleItems
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.shape === "square");
+
+  function buildGroupBlock(groupTitle, listArr, shapeClass) {
+    const block = document.createElement("div");
+    block.style.cssText =
+      "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+
+    const headRow = document.createElement("div");
+    headRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+    const hTitle = document.createElement("span");
+    hTitle.textContent = `${groupTitle} (${listArr.length})`;
+    hTitle.style.cssText = "font-size:0.84rem;font-weight:800;color:#111827;";
+    headRow.appendChild(hTitle);
+
+    if (OWNER_EDIT_MODE) {
+      const addOneBtn = document.createElement("button");
+      addOneBtn.type = "button";
+      addOneBtn.textContent = "+";
+      addOneBtn.style.cssText =
+        "padding:3px 9px;border-radius:7px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+      bindSoftToAccentButton(addOneBtn);
+      addOneBtn.onclick = () => {
+        if (partnerCfg.visibleCount < maxLimit) {
+          const nextIdx = partnerCfg.visibleCount;
+          if (!partnerCfg.items[nextIdx]) {
+            partnerCfg.items[nextIdx] = {
+              id: `partner-item-${nextIdx + 1}`,
+              name: `Partner Item ${nextIdx + 1}`,
+              image: "",
+              shape: shapeClass === "shape-square" ? "square" : "circle"
+            };
+          } else {
+            partnerCfg.items[nextIdx].shape = shapeClass === "shape-square" ? "square" : "circle";
+          }
+          partnerCfg.visibleCount += 1;
+          renderGroupedPartnerShopPopup(data);
+        }
+      };
+
+      const remOneBtn = document.createElement("button");
+      remOneBtn.type = "button";
+      remOneBtn.textContent = "-";
+      remOneBtn.style.cssText =
+        "padding:3px 9px;border:1px solid #fecaca;border-radius:7px;background:#fff5f5;color:#b91c1c;font-size:0.76rem;font-weight:800;cursor:pointer;";
+      remOneBtn.onclick = () => {
+        if (listArr.length > 0 && partnerCfg.visibleCount > 0) {
+          const lastEntry = listArr[listArr.length - 1];
+          partnerCfg.items.splice(lastEntry.idx, 1);
+          partnerCfg.visibleCount = Math.max(0, partnerCfg.visibleCount - 1);
+          renderGroupedPartnerShopPopup(data);
+        }
+      };
+
+      const ctrlBtns = document.createElement("div");
+      ctrlBtns.style.cssText = "display:flex;gap:6px;";
+      ctrlBtns.appendChild(addOneBtn);
+      ctrlBtns.appendChild(remOneBtn);
+      headRow.appendChild(ctrlBtns);
+    }
+
+    block.appendChild(headRow);
+
+    const subGrid = document.createElement("div");
+    subGrid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;";
+
+    listArr.forEach(({ item, idx }) => {
+      const card = document.createElement("div");
+      card.className = "partner-item-card";
+      card.style.position = "relative";
+
+      const thumb = document.createElement("div");
+      thumb.className = `partner-item-thumb ${shapeClass}`;
+      if (item.image) {
+        thumb.innerHTML = `<img src="${item.image}" alt="${item.name || "Item"}" />`;
+      } else {
+        thumb.innerHTML = `<span style="font-size:0.72rem;font-weight:700;color:#475569;">#${idx + 1}</span>`;
+      }
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "partner-item-name";
+      nameEl.textContent = item.name || `Item ${idx + 1}`;
+      nameEl.title = nameEl.textContent;
+
+      card.appendChild(thumb);
+      card.appendChild(nameEl);
+
+      if (OWNER_EDIT_MODE) {
+        const editRow = document.createElement("div");
+        editRow.style.cssText = "display:flex;gap:4px;margin-top:2px;width:100%;justify-content:center;";
+
+        const nameBtn = document.createElement("button");
+        nameBtn.type = "button";
+        nameBtn.textContent = "Name";
+        nameBtn.style.cssText =
+          "padding:2px 6px;border-radius:6px;font-size:0.68rem;font-weight:700;cursor:pointer;";
+        bindSoftToAccentButton(nameBtn);
+        nameBtn.onclick = (e) => {
+          e.stopPropagation();
+          const nextName = prompt("Enter name:", item.name || "");
+          if (nextName !== null) {
+            item.name = nextName.trim() || `Item ${idx + 1}`;
+            renderGroupedPartnerShopPopup(data);
+          }
+        };
+
+        const photoBtn = document.createElement("button");
+        photoBtn.type = "button";
+        photoBtn.textContent = "Photo";
+        photoBtn.style.cssText =
+          "padding:2px 6px;border-radius:6px;font-size:0.68rem;font-weight:700;cursor:pointer;";
+        bindSoftToAccentButton(photoBtn);
+        photoBtn.onclick = (e) => {
+          e.stopPropagation();
+          pendingOwnerEditSlot = {
+            type: "partnerItem",
+            partnerIdx: idx,
+            reopenPartnerModal: true
+          };
+          fileInput.value = "";
+          fileInput.click();
+        };
+
+        editRow.appendChild(nameBtn);
+        editRow.appendChild(photoBtn);
+        card.appendChild(editRow);
+      }
+
+      subGrid.appendChild(card);
+    });
+
+    block.appendChild(subGrid);
+    return block;
+  }
+
+  const circleBlock = buildGroupBlock("गोल घेरे (Circle)", circles, "shape-circle");
+  const squareBlock = buildGroupBlock("चौकोर बॉक्स (Square)", squares, "shape-square");
+
+  if (OWNER_EDIT_MODE) {
+    const swapBar = document.createElement("div");
+    swapBar.style.cssText =
+      "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;";
+    const swapLbl = document.createElement("span");
+    swapLbl.textContent = partnerSwapSectionsOrder
+      ? "क्रम: चौकोर ऊपर / गोल नीचे"
+      : "क्रम: गोल ऊपर / चौकोर नीचे";
+    swapLbl.style.cssText = "font-size:0.76rem;font-weight:800;color:#9a3412;";
+
+    const swapBtn = document.createElement("button");
+    swapBtn.type = "button";
+    swapBtn.textContent = partnerSwapSectionsOrder ? "गोल ऊपर करें" : "चौकोर ऊपर करें";
+    swapBtn.style.cssText =
+      "padding:4px 10px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+    bindSoftToAccentButton(swapBtn);
+    swapBtn.onclick = () => {
+      partnerSwapSectionsOrder = !partnerSwapSectionsOrder;
+      renderGroupedPartnerShopPopup(data);
+    };
+
+    swapBar.appendChild(swapLbl);
+    swapBar.appendChild(swapBtn);
+    gridEl.appendChild(swapBar);
+  }
+
+  if (partnerSwapSectionsOrder) {
+    gridEl.appendChild(squareBlock);
+    gridEl.appendChild(circleBlock);
+  } else {
+    gridEl.appendChild(circleBlock);
+    gridEl.appendChild(squareBlock);
+  }
+}
+
+function patchStorePopupsAndTopProfileForOwner(data) {
+  // 1. Wire bottom dock Profile option to open the top profile popup directly
+  if (typeof window.handleBottomDockOptionClick === "function" && !window.__ownerDockProfilePatched) {
+    window.__ownerDockProfilePatched = true;
+    const origDockHandler = window.handleBottomDockOptionClick;
+    window.handleBottomDockOptionClick = function (optionKey, optionObj) {
+      if (optionKey === "userHub" || optionKey === "profile") {
+        if (typeof openRegistrationPopup === "function") {
+          openRegistrationPopup();
+          return;
+        }
+      }
+      return origDockHandler.call(this, optionKey, optionObj);
+    };
+  }
+
+  // 2. Patch Partner Shop popup to show Circle on top & Square below + Owner controls
+  if (typeof window.openBottomPartnerShopModal === "function" && !window.__ownerPartnerGroupedPatched) {
+    window.__ownerPartnerGroupedPatched = true;
+    const origPartnerOpen = window.openBottomPartnerShopModal;
+    window.openBottomPartnerShopModal = function () {
+      origPartnerOpen.call(this);
+      const curData = safeGetStoreDataRef();
+      renderGroupedPartnerShopPopup(curData);
+    };
+  }
+
+  // 3. Apply top Profile Box ON/OFF or Item Mode on top row
+  const curData = data || safeGetStoreDataRef();
+  const topBoxCfg = curData.topProfileBoxConfig || { enabled: true, mode: "profile" };
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (topProfileBox) {
+    if (topBoxCfg.enabled === false) {
+      topProfileBox.style.setProperty("display", OWNER_EDIT_MODE ? "flex" : "none", "important");
+      topProfileBox.style.opacity = OWNER_EDIT_MODE ? "0.45" : "1";
+    } else {
+      topProfileBox.style.removeProperty("display");
+      topProfileBox.style.opacity = "1";
+      if (topBoxCfg.mode === "item" && !OWNER_EDIT_MODE) {
+        const itemObj = topBoxCfg.item || { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+        const priceDisp = typeof formatItemPriceDisplay === "function"
+          ? formatItemPriceDisplay(itemObj)
+          : `₹${itemObj.price || 0}`;
+        topProfileBox.classList.remove("has-photo");
+        topProfileBox.style.padding = "0";
+        topProfileBox.innerHTML = `
+          ${itemObj.img ? `<img src="${itemObj.img}" alt="${itemObj.name || "Item"}" style="width:100%;height:74px;object-fit:cover;display:block;" />` : `<div style="width:100%;height:74px;background:#e5e7eb;"></div>`}
+          <div class="mini-box-body" style="padding:6px;text-align:left;width:100%;">
+            <div class="mini-box-name">${itemObj.name || "Item"}</div>
+            <div class="mini-box-price">${priceDisp}</div>
+          </div>
+        `;
+        topProfileBox.onclick = () => {
+          if (typeof openOrderModal === "function") {
+            const tempSecIdx = 0;
+            const sec0 = curData.sections && curData.sections[0];
+            if (sec0 && Array.isArray(sec0.items) && !sec0.items.some((i) => i.id === itemObj.id)) {
+              sec0.items.push(itemObj);
+            }
+            openOrderModal(tempSecIdx, itemObj.id);
+          }
+        };
+      }
+    }
+  }
+}
+
 function openOwnerChoicesSelectionModal() {
   removeOwnerSelectionModalIfExists();
   const data = safeGetStoreDataRef();
@@ -202,10 +491,23 @@ function openOwnerChoicesSelectionModal() {
     options: []
   };
   let dockEnabledFlag = Boolean(dockCur.enabled);
-  let dockOptionCountVal = Math.max(0, Number(dockCur.optionCount ?? 4));
+  let dockOptionCountVal = Math.max(0, Math.min(6, Number(dockCur.optionCount ?? 4)));
   const dockOptionsDraft = Array.isArray(dockCur.options)
     ? JSON.parse(JSON.stringify(dockCur.options))
     : [];
+
+  const profileOptObj = dockOptionsDraft.find((o) => o && (o.key === "userHub" || o.id === "userHub"));
+  let bottomProfileEnabledFlag = profileOptObj ? profileOptObj.enabled !== false : true;
+
+  const topBoxCur = data.topProfileBoxConfig || {
+    enabled: true,
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  let topBoxEnabledFlag = topBoxCur.enabled !== false;
+  let topBoxModeVal = topBoxCur.mode === "item" ? "item" : "profile";
+  const topBoxItemDraft = topBoxCur.item ? { ...topBoxCur.item } : { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+
   const helpCur = data.shopHelpConfig || {
     shopName: "Store Help Desk",
     address: "",
@@ -258,14 +560,14 @@ function openOwnerChoicesSelectionModal() {
   header.appendChild(title);
   header.appendChild(closeBtn);
 
-  // Bottom Dock Quick Controls inside the bottom sheet
+  // Bottom Dock Quick Controls (Max 6 circles)
   const dockBox = document.createElement("div");
   dockBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
   const dockHead = document.createElement("div");
   dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
   const dockTitle = document.createElement("span");
-  dockTitle.textContent = "Bottom Bar Status & Count";
+  dockTitle.textContent = "Bottom Bar Status & Count (Max 6)";
   dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
   const dockToggleBtn = document.createElement("button");
   dockToggleBtn.type = "button";
@@ -288,7 +590,7 @@ function openOwnerChoicesSelectionModal() {
   const countControlRow = document.createElement("div");
   countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
   const countLbl = document.createElement("span");
-  countLbl.textContent = `Options Count: ${dockOptionCountVal}`;
+  countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
   countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
   const countBtnGroup = document.createElement("div");
   countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
@@ -302,20 +604,21 @@ function openOwnerChoicesSelectionModal() {
   plusOptBtn.textContent = "+";
   plusOptBtn.style.cssText =
     "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
-  const expandSixBtn = document.createElement("button");
-  expandSixBtn.type = "button";
-  expandSixBtn.textContent = "6+ Options";
-  expandSixBtn.style.cssText =
+  const setSixBtn = document.createElement("button");
+  setSixBtn.type = "button";
+  setSixBtn.textContent = "Max 6";
+  setSixBtn.style.cssText =
     "padding:5px 8px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
-  bindSoftToAccentButton(expandSixBtn);
+  bindSoftToAccentButton(setSixBtn);
   const syncDockCountText = () => {
-    countLbl.textContent = `Options Count: ${dockOptionCountVal}`;
+    countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
   };
   minusOptBtn.onclick = () => {
     dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
     syncDockCountText();
   };
   plusOptBtn.onclick = () => {
+    if (dockOptionCountVal >= 6) return;
     while (dockOptionsDraft.length <= dockOptionCountVal) {
       const n = dockOptionsDraft.length + 1;
       dockOptionsDraft.push({
@@ -326,10 +629,10 @@ function openOwnerChoicesSelectionModal() {
         enabled: true
       });
     }
-    dockOptionCountVal += 1;
+    dockOptionCountVal = Math.min(6, dockOptionCountVal + 1);
     syncDockCountText();
   };
-  expandSixBtn.onclick = () => {
+  setSixBtn.onclick = () => {
     while (dockOptionsDraft.length < 6) {
       const n = dockOptionsDraft.length + 1;
       dockOptionsDraft.push({
@@ -340,18 +643,120 @@ function openOwnerChoicesSelectionModal() {
         enabled: true
       });
     }
-    dockOptionsDraft.forEach((o) => {
+    dockOptionsDraft.slice(0, 6).forEach((o) => {
       o.enabled = true;
     });
-    dockOptionCountVal = Math.max(6, dockOptionCountVal);
+    dockOptionCountVal = 6;
     syncDockCountText();
   };
   countBtnGroup.appendChild(minusOptBtn);
   countBtnGroup.appendChild(plusOptBtn);
-  countBtnGroup.appendChild(expandSixBtn);
+  countBtnGroup.appendChild(setSixBtn);
   countControlRow.appendChild(countLbl);
   countControlRow.appendChild(countBtnGroup);
   dockBox.appendChild(countControlRow);
+
+  // Bottom Profile Option ON/OFF + Top Profile Box ON/OFF & Item Mode
+  const profileBoxAdmin = document.createElement("div");
+  profileBoxAdmin.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+  const profHead = document.createElement("span");
+  profHead.textContent = "Profile Option & Top Profile Box";
+  profHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  profileBoxAdmin.appendChild(profHead);
+
+  const botProfRow = document.createElement("div");
+  botProfRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const botProfLbl = document.createElement("span");
+  botProfLbl.textContent = "Bottom Profile Option";
+  botProfLbl.style.cssText = "font-size:0.8rem;font-weight:700;color:#1e293b;";
+  const botProfBtn = document.createElement("button");
+  botProfBtn.type = "button";
+  botProfBtn.style.cssText =
+    "min-width:74px;padding:4px 10px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  const syncBotProfBtn = () => {
+    botProfBtn.textContent = bottomProfileEnabledFlag ? "ON" : "OFF";
+    if (bottomProfileEnabledFlag) setButtonActiveAccentStyle(botProfBtn);
+    else setButtonSoftIdleStyle(botProfBtn);
+  };
+  botProfBtn.onclick = () => {
+    bottomProfileEnabledFlag = !bottomProfileEnabledFlag;
+    syncBotProfBtn();
+  };
+  syncBotProfBtn();
+  botProfRow.appendChild(botProfLbl);
+  botProfRow.appendChild(botProfBtn);
+  profileBoxAdmin.appendChild(botProfRow);
+
+  const topBoxRow = document.createElement("div");
+  topBoxRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const topBoxLbl = document.createElement("span");
+  topBoxLbl.textContent = "Top Profile Box";
+  topBoxLbl.style.cssText = "font-size:0.8rem;font-weight:700;color:#1e293b;";
+  const topBoxBtn = document.createElement("button");
+  topBoxBtn.type = "button";
+  topBoxBtn.style.cssText =
+    "min-width:74px;padding:4px 10px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  const syncTopBoxBtn = () => {
+    topBoxBtn.textContent = topBoxEnabledFlag ? "ON" : "OFF";
+    if (topBoxEnabledFlag) setButtonActiveAccentStyle(topBoxBtn);
+    else setButtonSoftIdleStyle(topBoxBtn);
+  };
+  topBoxBtn.onclick = () => {
+    topBoxEnabledFlag = !topBoxEnabledFlag;
+    syncTopBoxBtn();
+  };
+  syncTopBoxBtn();
+  topBoxRow.appendChild(topBoxLbl);
+  topBoxRow.appendChild(topBoxBtn);
+  profileBoxAdmin.appendChild(topBoxRow);
+
+  const topModeRow = document.createElement("div");
+  topModeRow.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const modeProfBtn = document.createElement("button");
+  modeProfBtn.type = "button";
+  modeProfBtn.textContent = "Use as Profile";
+  modeProfBtn.style.cssText = "flex:1;padding:5px 8px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  const modeItemBtn = document.createElement("button");
+  modeItemBtn.type = "button";
+  modeItemBtn.textContent = "Use as Item (सामान)";
+  modeItemBtn.style.cssText = "flex:1;padding:5px 8px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+  const pCtrl = bindSoftToAccentButton(modeProfBtn, { isSelected: topBoxModeVal === "profile" });
+  const iCtrl = bindSoftToAccentButton(modeItemBtn, { isSelected: topBoxModeVal === "item" });
+  const itemFieldsWrap = document.createElement("div");
+  itemFieldsWrap.style.cssText =
+    `display:${topBoxModeVal === "item" ? "flex" : "none"};flex-direction:column;gap:6px;margin-top:4px;`;
+  const topItemNameInp = document.createElement("input");
+  topItemNameInp.type = "text";
+  topItemNameInp.value = topBoxItemDraft.name || "Item";
+  topItemNameInp.placeholder = "Item Name";
+  topItemNameInp.style.cssText =
+    "width:100%;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.76rem;background:#ffffff;color:#111827;";
+  const topItemPriceInp = document.createElement("input");
+  topItemPriceInp.type = "text";
+  topItemPriceInp.value = topBoxItemDraft.priceText || String(topBoxItemDraft.price ?? 0);
+  topItemPriceInp.placeholder = "Item Price (e.g. 99)";
+  topItemPriceInp.style.cssText =
+    "width:100%;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.76rem;background:#ffffff;color:#111827;";
+  itemFieldsWrap.appendChild(topItemNameInp);
+  itemFieldsWrap.appendChild(topItemPriceInp);
+
+  modeProfBtn.onclick = () => {
+    topBoxModeVal = "profile";
+    pCtrl.setSelected(true);
+    iCtrl.setSelected(false);
+    itemFieldsWrap.style.display = "none";
+  };
+  modeItemBtn.onclick = () => {
+    topBoxModeVal = "item";
+    pCtrl.setSelected(false);
+    iCtrl.setSelected(true);
+    itemFieldsWrap.style.display = "flex";
+  };
+  topModeRow.appendChild(modeProfBtn);
+  topModeRow.appendChild(modeItemBtn);
+  profileBoxAdmin.appendChild(topModeRow);
+  profileBoxAdmin.appendChild(itemFieldsWrap);
 
   // Shop Info & Help Settings
   const helpAdminBox = document.createElement("div");
@@ -749,10 +1154,24 @@ function openOwnerChoicesSelectionModal() {
     "padding:8px 16px;border-radius:10px;font-size:0.84rem;font-weight:800;cursor:pointer;";
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
+    ensureDockOptionEnabled(dockOptionsDraft, "userHub", "Profile", "👤", bottomProfileEnabledFlag);
     data.bottomDockConfig = {
       enabled: dockEnabledFlag,
-      optionCount: dockOptionCountVal,
+      optionCount: Math.max(0, Math.min(6, dockOptionCountVal)),
       options: dockOptionsDraft
+    };
+    const pText = (topItemPriceInp.value || "0").trim();
+    const pNumMatch = pText.match(/(\d+(?:\.\d+)?)/);
+    data.topProfileBoxConfig = {
+      enabled: topBoxEnabledFlag,
+      mode: topBoxModeVal,
+      item: {
+        ...topBoxItemDraft,
+        id: topBoxItemDraft.id || "top-profile-item",
+        name: (topItemNameInp.value || "").trim() || "Item",
+        priceText: pText || "0",
+        price: pNumMatch ? Number(pNumMatch[1]) : 0
+      }
     };
     data.shopHelpConfig = {
       shopName: (shopNameInp.value || "").trim() || "Store Help Desk",
@@ -805,6 +1224,9 @@ function openOwnerChoicesSelectionModal() {
       });
     }
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
+    if (typeof renderSections === "function") {
+      renderSections();
+    }
     if (typeof renderBottomDockBar === "function") {
       renderBottomDockBar();
     }
@@ -814,10 +1236,6 @@ function openOwnerChoicesSelectionModal() {
     if (typeof window.renderUserCheckoutOptionsOnStorePage === "function") {
       window.renderUserCheckoutOptionsOnStorePage();
     }
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     modal.remove();
     attachOwnerStoreEditHandlers();
   };
@@ -826,6 +1244,7 @@ function openOwnerChoicesSelectionModal() {
 
   card.appendChild(header);
   card.appendChild(dockBox);
+  card.appendChild(profileBoxAdmin);
   card.appendChild(helpAdminBox);
   card.appendChild(partnerAdminBox);
   card.appendChild(checkoutBox);
@@ -836,14 +1255,9 @@ function openOwnerChoicesSelectionModal() {
   document.body.appendChild(modal);
 }
 
-// Direct Bottom Bar Owner Controls attached right at the bottom dock
+// Persistent Bottom Owner Bar so ON/OFF and + / - stay accessible even when Bottom Bar is OFF
 function attachBottomDockOwnerControls(data) {
   removeBottomDockEditorBarIfExists();
-  const dockEl = document.getElementById("storeBottomDock");
-  if (!dockEl) return;
-
-  dockEl.classList.remove("hidden-by-owner");
-  dockEl.classList.remove("collapsed");
 
   const dockCfg = data.bottomDockConfig || {
     enabled: true,
@@ -852,12 +1266,25 @@ function attachBottomDockOwnerControls(data) {
   };
   if (!Array.isArray(dockCfg.options)) dockCfg.options = [];
   const isDockOn = dockCfg.enabled !== false;
-  const curCount = Math.max(0, Number(dockCfg.optionCount ?? 4));
+  const curCount = Math.max(0, Math.min(6, Number(dockCfg.optionCount ?? 4)));
+  dockCfg.optionCount = curCount;
+
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.classList.remove("collapsed");
+    if (isDockOn) {
+      dockEl.classList.remove("hidden-by-owner");
+      dockEl.style.display = "";
+    } else {
+      dockEl.classList.add("hidden-by-owner");
+      dockEl.style.display = "none";
+    }
+  }
 
   const ctrlStrip = document.createElement("div");
   ctrlStrip.id = "ownerBottomDockEditorBar";
   ctrlStrip.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 4px 2px;margin-top:4px;border-top:1px dashed #cbd5e1;flex-wrap:wrap;";
+    "position:fixed;left:0;right:0;bottom:0;z-index:95;background:#ffffff;border-top:2px solid #fdba74;box-shadow:0 -4px 16px rgba(15,23,42,0.14);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;flex-wrap:wrap;";
 
   const leftGroup = document.createElement("div");
   leftGroup.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:wrap;";
@@ -878,9 +1305,9 @@ function attachBottomDockOwnerControls(data) {
 
   const minusBtn = document.createElement("button");
   minusBtn.type = "button";
-  minusBtn.textContent = "- Option";
+  minusBtn.textContent = "-";
   minusBtn.style.cssText =
-    "padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#111827;font-size:0.72rem;font-weight:800;cursor:pointer;";
+    "width:28px;height:28px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#111827;font-size:0.82rem;font-weight:800;cursor:pointer;";
   minusBtn.onclick = (e) => {
     e.stopPropagation();
     data.bottomDockConfig.optionCount = Math.max(0, curCount - 1);
@@ -890,11 +1317,15 @@ function attachBottomDockOwnerControls(data) {
 
   const plusBtn = document.createElement("button");
   plusBtn.type = "button";
-  plusBtn.textContent = "+ Option";
+  plusBtn.textContent = "+";
   plusBtn.style.cssText =
-    "padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#111827;font-size:0.72rem;font-weight:800;cursor:pointer;";
+    "width:28px;height:28px;border:1px solid #cbd5e1;border-radius:8px;background:#ffffff;color:#111827;font-size:0.82rem;font-weight:800;cursor:pointer;";
   plusBtn.onclick = (e) => {
     e.stopPropagation();
+    if (curCount >= 6) {
+      showBottomSavedPopup("अधिकतम 6 गोल घेरे ही लगा सकते हैं");
+      return;
+    }
     while (data.bottomDockConfig.options.length <= curCount) {
       const n = data.bottomDockConfig.options.length + 1;
       data.bottomDockConfig.options.push({
@@ -905,13 +1336,13 @@ function attachBottomDockOwnerControls(data) {
         enabled: true
       });
     }
-    data.bottomDockConfig.optionCount = curCount + 1;
+    data.bottomDockConfig.optionCount = Math.min(6, curCount + 1);
     renderSections();
     attachOwnerStoreEditHandlers();
   };
 
   const countBadge = document.createElement("span");
-  countBadge.textContent = `(${curCount})`;
+  countBadge.textContent = `${curCount}/6`;
   countBadge.style.cssText = "font-size:0.74rem;font-weight:800;color:#475569;";
 
   leftGroup.appendChild(toggleOnOffBtn);
@@ -932,7 +1363,13 @@ function attachBottomDockOwnerControls(data) {
 
   ctrlStrip.appendChild(leftGroup);
   ctrlStrip.appendChild(moreOptsBtn);
-  dockEl.appendChild(ctrlStrip);
+  document.body.appendChild(ctrlStrip);
+
+  if (dockEl && isDockOn) {
+    dockEl.style.bottom = "42px";
+  } else if (dockEl) {
+    dockEl.style.bottom = "0px";
+  }
 }
 
 function openOwnerStoreEditView() {
@@ -982,7 +1419,7 @@ function showBottomSavedPopup(message = "Saved Successfully") {
   toast.id = "ownerBottomSavedToast";
   toast.textContent = message;
   toast.style.cssText =
-    `position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
+    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
   document.body.appendChild(toast);
   setTimeout(() => {
     const el = document.getElementById("ownerBottomSavedToast");
@@ -996,6 +1433,11 @@ function removeOwnerStoreEditUI() {
   const bottomBar = document.getElementById("ownerBottomRowControls");
   if (bottomBar) bottomBar.remove();
   removeBottomDockEditorBarIfExists();
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.style.bottom = "0px";
+    dockEl.style.display = "";
+  }
   const nameModal = document.getElementById("ownerStoreNameModal");
   if (nameModal) nameModal.remove();
   const editorScreen = document.getElementById("screenPhotoEditor");
@@ -3331,6 +3773,8 @@ function reopenAfterPhotoEditor(slotInfo) {
       modalTitle: slotInfo.modalTitle || "Item Edit",
       initialScrollTop: slotInfo.modalScrollTop || 0
     });
+  } else if (slotInfo.reopenPartnerModal) {
+    renderGroupedPartnerShopPopup(safeGetStoreDataRef());
   }
 }
 
@@ -3509,6 +3953,15 @@ function ensureOwnerInlineFileInput() {
         }
         syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
       }, cropDims);
+    } else if (slotInfo.type === "partnerItem") {
+      openCoverPhotoEditor(file, (croppedUrl) => {
+        if (!croppedUrl) return;
+        const workingData = getWorkingStoreData();
+        const pItem = workingData.partnerShopConfig?.items?.[slotInfo.partnerIdx];
+        if (pItem) {
+          pItem.image = croppedUrl;
+        }
+      }, { frameW: 140, frameH: 140, outW: 400, outH: 400 });
     }
   };
   return input;
@@ -3680,9 +4133,14 @@ function renderOwnerWorkspace() {
 }
 
 function attachOwnerStoreEditHandlers() {
+  const curData = safeGetStoreDataRef();
+  patchStorePopupsAndTopProfileForOwner(curData);
+
   if (!OWNER_EDIT_MODE || document.body.getAttribute("data-page") === "owner") return;
   const data = getWorkingStoreData();
   removeOwnerStoreEditUI();
+  patchStorePopupsAndTopProfileForOwner(data);
+
   const fixedEditorColor = getEditorFixedColor();
   const bar = document.createElement("div");
   bar.id = "ownerLiveSaveBar";
@@ -3704,14 +4162,6 @@ function attachOwnerStoreEditHandlers() {
   saveBtn.onclick = () => {
     commitDraftStoreData();
     draftStoreData = JSON.parse(JSON.stringify(storeData));
-    if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
-      const dbCfg = getServiceConfig("dataStorage").config;
-      void dbCfg;
-    }
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     renderHeader();
     ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
     renderSections();
@@ -3735,7 +4185,6 @@ function attachOwnerStoreEditHandlers() {
   topRow.appendChild(info);
   topRow.appendChild(primaryActions);
 
-  // Clean Top Toolbar: Only Store Name, Cover, Theme Color & Show/Hide Strips
   const toolsRow = document.createElement("div");
   toolsRow.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:wrap;";
   const makeToolBtn = (label, onClickFn, isHighlighted = false) => {
@@ -3947,7 +4396,6 @@ function attachOwnerStoreEditHandlers() {
     sectionsContainer.insertAdjacentElement("afterend", bottomControls);
   }
 
-  // Attach direct bottom controls on the bottom dock bar itself
   attachBottomDockOwnerControls(data);
 
   if (typeof syncStripBarCornerDesign === "function") {
@@ -4021,4 +4469,6 @@ if (document.body.getAttribute("data-page") === "store" && OWNER_EDIT_MODE) {
   renderSections();
   attachOwnerStoreEditHandlers();
   applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(safeGetStoreDataRef()));
+} else {
+  patchStorePopupsAndTopProfileForOwner(safeGetStoreDataRef());
 }
