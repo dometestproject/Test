@@ -1,4 +1,4 @@
-console.log("OWNER_EDIT_COMPLETE_V109");
+console.log("OWNER_EDIT_COMPLETE_V110");
 
 let pendingOwnerEditSlot = null;
 let partnerSwapSectionsOrder = false;
@@ -198,6 +198,57 @@ function bindSoftToAccentButton(btn, { isSelected = false, onBeforeClick = null,
   };
 }
 
+function lockBackgroundScrollOnBottomSheet(modalEl, cardEl) {
+  if (!modalEl || !cardEl) return;
+
+  cardEl.addEventListener("touchmove", (e) => {
+    e.stopPropagation();
+  }, { passive: true });
+
+  cardEl.addEventListener("wheel", (e) => {
+    e.stopPropagation();
+  }, { passive: true });
+
+  let backdropTouchY = null;
+  modalEl.addEventListener("touchstart", (e) => {
+    if (cardEl.contains(e.target)) {
+      backdropTouchY = null;
+      return;
+    }
+    if (e.touches && e.touches.length === 1) {
+      backdropTouchY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  modalEl.addEventListener("touchmove", (e) => {
+    if (cardEl.contains(e.target) || backdropTouchY === null) return;
+    if (e.touches && e.touches.length === 1) {
+      const curY = e.touches[0].clientY;
+      const dy = backdropTouchY - curY;
+      backdropTouchY = curY;
+      window.scrollBy(0, dy);
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  modalEl.addEventListener("touchend", () => {
+    backdropTouchY = null;
+  }, { passive: true });
+
+  modalEl.addEventListener("wheel", (e) => {
+    if (cardEl.contains(e.target)) return;
+    window.scrollBy(0, e.deltaY);
+    e.preventDefault();
+  }, { passive: false });
+}
+
+function applyThemeModeClass(mode) {
+  const isDark = mode === "dark";
+  document.documentElement.setAttribute("data-theme-mode", isDark ? "dark" : "light");
+  document.body.classList.toggle("dark-mode", isDark);
+  document.body.classList.toggle("light-mode", !isDark);
+}
+
 function removeOwnerSelectionModalIfExists() {
   const existing = document.getElementById("ownerChoicesSelectionModal");
   if (existing) existing.remove();
@@ -353,11 +404,12 @@ function openTopProfileBoxEditPopup(data) {
   const modal = document.createElement("div");
   modal.id = "ownerTopBoxEditModal";
   modal.style.cssText =
-    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:flex-end;justify-content:center;padding:0;touch-action:none;";
 
   const card = document.createElement("div");
   card.style.cssText =
-    "width:100%;max-width:360px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+    "width:100%;max-width:480px;background:#ffffff;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -10px 30px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:10px;color:#111827;touch-action:pan-y;";
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const head = document.createElement("div");
   head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
@@ -492,11 +544,12 @@ function openPartnerCardEditPopup(data, item, idx) {
   const modal = document.createElement("div");
   modal.id = "ownerPartnerCardEditModal";
   modal.style.cssText =
-    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:flex-end;justify-content:center;padding:0;touch-action:none;";
 
   const card = document.createElement("div");
   card.style.cssText =
-    "width:100%;max-width:360px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+    "width:100%;max-width:480px;background:#ffffff;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -10px 30px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:10px;color:#111827;touch-action:pan-y;";
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const head = document.createElement("div");
   head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
@@ -762,11 +815,12 @@ function openDockOptionEditPopup(data, dockCfg, optIdx) {
   const modal = document.createElement("div");
   modal.id = "ownerDockOptionEditModal";
   modal.style.cssText =
-    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:flex-end;justify-content:center;padding:0;touch-action:none;";
 
   const card = document.createElement("div");
   card.style.cssText =
-    "width:100%;max-width:340px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+    "width:100%;max-width:480px;background:#ffffff;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -10px 30px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:10px;color:#111827;touch-action:pan-y;";
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const head = document.createElement("div");
   head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
@@ -930,45 +984,54 @@ function patchStorePopupsAndTopProfileForOwner(data) {
     };
   }
 
+  if (curData.themeMode === "dark" || curData.themeMode === "light") {
+    applyThemeModeClass(curData.themeMode);
+  }
+
   syncFirstBottomCircleVisibility(curData);
   syncTopProfileBoxMode(curData);
 }
 
+// Bottom-only settings popup (Max 6 circles + Message, Contact, Dark/Light Mode, Photo Complaint)
 function openOwnerChoicesSelectionModal() {
   removeOwnerSelectionModalIfExists();
   const data = safeGetStoreDataRef();
 
-  const authOpts = getOwnerAuthOptions(data);
-  const authState = { ...authOpts };
+  const dockCur = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  let dockEnabledFlag = Boolean(dockCur.enabled);
+  let dockOptionCountVal = Math.max(0, Math.min(6, Number(dockCur.optionCount ?? 4)));
+  const dockOptionsDraft = Array.isArray(dockCur.options)
+    ? JSON.parse(JSON.stringify(dockCur.options))
+    : [];
 
-  const payCur = typeof getPaymentSettings === "function"
-    ? getPaymentSettings()
-    : { enabled: true, methods: ["UPI", "Card", "COD"] };
-  const addrCur = typeof getAddressSettings === "function"
-    ? getAddressSettings()
-    : { enabled: true, serviceArea: "" };
-  const timeCur = typeof getDeliveryTimeSettings === "function"
-    ? getDeliveryTimeSettings()
-    : { enabled: true, slots: ["09:00 - 12:00", "12:00 - 16:00", "16:00 - 20:00"] };
-  const daysCur = typeof getDeliveryDaysSettings === "function"
-    ? getDeliveryDaysSettings()
-    : { enabled: true, activeDays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] };
+  const settingsCur = data.storeSettingsConfig && typeof data.storeSettingsConfig === "object"
+    ? data.storeSettingsConfig
+    : {};
+  let messageEnabled = settingsCur.messageEnabled !== undefined ? Boolean(settingsCur.messageEnabled) : true;
+  let contactEnabled = settingsCur.contactEnabled !== undefined ? Boolean(settingsCur.contactEnabled) : true;
+  let photoComplaintEnabled = settingsCur.photoComplaintEnabled !== undefined ? Boolean(settingsCur.photoComplaintEnabled) : true;
+  let draftThemeMode = data.themeMode === "dark" ? "dark" : "light";
 
   const modal = document.createElement("div");
   modal.id = "ownerChoicesSelectionModal";
   modal.style.cssText =
-    "position:fixed;inset:0;z-index:165;background:rgba(15,23,42,0.58);display:flex;align-items:center;justify-content:center;padding:12px;";
+    "position:fixed;inset:0;z-index:165;background:rgba(15,23,42,0.58);display:flex;align-items:flex-end;justify-content:center;padding:0;touch-action:none;";
 
   const card = document.createElement("div");
   card.style.cssText =
-    "width:100%;max-width:420px;max-height:84vh;overflow-y:auto;background:#ffffff;border-radius:14px;padding:14px 16px;box-shadow:0 14px 34px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:12px;color:#111827;";
+    "width:100%;max-width:480px;max-height:76vh;overflow-y:auto;background:#ffffff;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -10px 30px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:12px;color:#111827;touch-action:pan-y;";
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const header = document.createElement("div");
   header.style.cssText =
     "display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #e2e8f0;";
 
   const title = document.createElement("span");
-  title.textContent = "Store Options (Selection)";
+  title.textContent = "Bottom & Settings Options";
   title.style.cssText = "font-size:0.98rem;font-weight:800;color:#111827;";
 
   const closeBtn = document.createElement("button");
@@ -981,313 +1044,182 @@ function openOwnerChoicesSelectionModal() {
   header.appendChild(title);
   header.appendChild(closeBtn);
 
-  const checkoutBox = document.createElement("div");
-  checkoutBox.style.cssText =
-    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:10px;";
+  const dockBox = document.createElement("div");
+  dockBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
 
-  const checkoutHead = document.createElement("span");
-  checkoutHead.textContent = "Payment, Address, Time & Days";
-  checkoutHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
-  checkoutBox.appendChild(checkoutHead);
+  const dockHead = document.createElement("div");
+  dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const dockTitle = document.createElement("span");
+  dockTitle.textContent = "Bottom Bar";
+  dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  const dockToggleBtn = document.createElement("button");
+  dockToggleBtn.type = "button";
+  dockToggleBtn.style.cssText =
+    "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const syncDockToggleBtn = () => {
+    dockToggleBtn.textContent = dockEnabledFlag ? "ON" : "OFF";
+    if (dockEnabledFlag) setButtonActiveAccentStyle(dockToggleBtn);
+    else setButtonSoftIdleStyle(dockToggleBtn);
+  };
+  dockToggleBtn.onclick = () => {
+    dockEnabledFlag = !dockEnabledFlag;
+    syncDockToggleBtn();
+  };
+  syncDockToggleBtn();
+  dockHead.appendChild(dockTitle);
+  dockHead.appendChild(dockToggleBtn);
+  dockBox.appendChild(dockHead);
 
-  function makeOwnerModuleBlock(labelTxt, initialEnabled, extraInputs = []) {
-    let enabledFlag = Boolean(initialEnabled);
-    const wrap = document.createElement("div");
-    wrap.style.cssText =
-      "border:1px solid #e2e8f0;background:#ffffff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;";
+  const countControlRow = document.createElement("div");
+  countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const countLbl = document.createElement("span");
+  countLbl.textContent = `Circles Count: ${dockOptionCountVal} / 6`;
+  countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+  const countBtnGroup = document.createElement("div");
+  countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const minusOptBtn = document.createElement("button");
+  minusOptBtn.type = "button";
+  minusOptBtn.textContent = "-";
+  minusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const plusOptBtn = document.createElement("button");
+  plusOptBtn.type = "button";
+  plusOptBtn.textContent = "+";
+  plusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const syncDockCountText = () => {
+    countLbl.textContent = `Circles Count: ${dockOptionCountVal} / 6`;
+  };
+  minusOptBtn.onclick = () => {
+    dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
+    syncDockCountText();
+  };
+  plusOptBtn.onclick = () => {
+    if (dockOptionCountVal >= 6) return;
+    while (dockOptionsDraft.length <= dockOptionCountVal) {
+      const n = dockOptionsDraft.length + 1;
+      dockOptionsDraft.push({
+        id: `custom${n}`,
+        key: `custom${n}`,
+        label: `Option ${n}`,
+        icon: "⭐",
+        enabled: true
+      });
+    }
+    dockOptionCountVal = Math.min(6, dockOptionCountVal + 1);
+    syncDockCountText();
+  };
+  countBtnGroup.appendChild(minusOptBtn);
+  countBtnGroup.appendChild(plusOptBtn);
+  countControlRow.appendChild(countLbl);
+  countControlRow.appendChild(countBtnGroup);
+  dockBox.appendChild(countControlRow);
 
-    const topRow = document.createElement("div");
-    topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const extraSettingsBox = document.createElement("div");
+  extraSettingsBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+  const extraSettingsHead = document.createElement("span");
+  extraSettingsHead.textContent = "Settings";
+  extraSettingsHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  extraSettingsBox.appendChild(extraSettingsHead);
 
+  function addSimpleToggleRow(labelTxt, getVal, setVal) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
     const lbl = document.createElement("span");
     lbl.textContent = labelTxt;
-    lbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
-
-    const toggleBtn = document.createElement("button");
-    toggleBtn.type = "button";
-    toggleBtn.style.cssText =
-      "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
-
-    const syncBtn = () => {
-      toggleBtn.textContent = enabledFlag ? "Keep (ON)" : "Off";
-      if (enabledFlag) setButtonActiveAccentStyle(toggleBtn);
-      else setButtonSoftIdleStyle(toggleBtn);
+    lbl.style.cssText = "font-size:0.8rem;font-weight:700;color:#1e293b;";
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.style.cssText = "min-width:74px;padding:4px 10px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+    const sync = () => {
+      const on = Boolean(getVal());
+      btn.textContent = on ? "ON" : "OFF";
+      if (on) setButtonActiveAccentStyle(btn);
+      else setButtonSoftIdleStyle(btn);
     };
-
-    toggleBtn.onclick = () => {
-      enabledFlag = !enabledFlag;
-      syncBtn();
+    btn.onclick = () => {
+      setVal(!getVal());
+      sync();
     };
-
-    syncBtn();
-    topRow.appendChild(lbl);
-    topRow.appendChild(toggleBtn);
-    wrap.appendChild(topRow);
-
-    extraInputs.forEach((inp) => wrap.appendChild(inp));
-
-    return {
-      wrap,
-      isEnabled: () => enabledFlag
-    };
-  }
-
-  const payMethodsInput = document.createElement("input");
-  payMethodsInput.type = "text";
-  payMethodsInput.value = (payCur.methods || []).join(", ");
-  payMethodsInput.placeholder = "Methods (e.g. UPI, Card, COD)";
-  payMethodsInput.style.cssText =
-    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;color:#111827;box-sizing:border-box;";
-  const payBlock = makeOwnerModuleBlock("Payment", payCur.enabled, [payMethodsInput]);
-
-  const addrAreaInput = document.createElement("input");
-  addrAreaInput.type = "text";
-  addrAreaInput.value = addrCur.serviceArea || "";
-  addrAreaInput.placeholder = "Service Area / Location note";
-  addrAreaInput.style.cssText =
-    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;color:#111827;box-sizing:border-box;";
-  const addrBlock = makeOwnerModuleBlock("Address", addrCur.enabled, [addrAreaInput]);
-
-  const timeSlotsInput = document.createElement("input");
-  timeSlotsInput.type = "text";
-  timeSlotsInput.value = (timeCur.slots || []).join(", ");
-  timeSlotsInput.placeholder = "Time slots (e.g. 09:00 - 12:00, 16:00 - 20:00)";
-  timeSlotsInput.style.cssText =
-    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;color:#111827;box-sizing:border-box;";
-  const timeBlock = makeOwnerModuleBlock("Delivery Time", timeCur.enabled, [timeSlotsInput]);
-
-  const daysListInput = document.createElement("input");
-  daysListInput.type = "text";
-  daysListInput.value = (daysCur.activeDays || []).join(", ");
-  daysListInput.placeholder = "Days (e.g. Mon, Tue, Wed, Thu, Fri, Sat)";
-  daysListInput.style.cssText =
-    "width:100%;min-height:32px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.78rem;color:#111827;box-sizing:border-box;";
-  const daysBlock = makeOwnerModuleBlock("Delivery Days", daysCur.enabled, [daysListInput]);
-
-  checkoutBox.appendChild(payBlock.wrap);
-  checkoutBox.appendChild(addrBlock.wrap);
-  checkoutBox.appendChild(timeBlock.wrap);
-  checkoutBox.appendChild(daysBlock.wrap);
-
-  const servicesBox = document.createElement("div");
-  servicesBox.style.cssText =
-    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
-
-  const servicesHead = document.createElement("span");
-  servicesHead.textContent = "Services & Keys (ON / OFF & Edit)";
-  servicesHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
-  servicesBox.appendChild(servicesHead);
-
-  const serviceLabels = {
-    locationService: "Location Service",
-    otpSms: "OTP / SMS",
-    whatsapp: "WhatsApp",
-    email: "Email",
-    googleAd: "Google Ad",
-    otherAd: "Other Ad",
-    dataStorage: "Data Storage",
-    liveService: "Live Service",
-    payment: "Payment Gateway"
-  };
-
-  const existingOverride = data.clientServicesOverride && typeof data.clientServicesOverride === "object"
-    ? data.clientServicesOverride
-    : {};
-  const draftServices = {};
-  const serviceInputRefs = {};
-
-  if (typeof CLIENT_SERVICES_CONFIG === "object" && CLIENT_SERVICES_CONFIG) {
-    Object.keys(CLIENT_SERVICES_CONFIG).forEach((svcName) => {
-      const baseCfg = CLIENT_SERVICES_CONFIG[svcName] || {};
-      const ovCfg = existingOverride[svcName] || {};
-      const curState = typeof getServiceConfig === "function"
-        ? getServiceConfig(svcName).config
-        : { ...baseCfg, ...ovCfg };
-
-      draftServices[svcName] = {
-        enabled: typeof ovCfg.enabled === "boolean" ? ovCfg.enabled : Boolean(baseCfg.enabled)
-      };
-      serviceInputRefs[svcName] = {};
-
-      const svcCard = document.createElement("div");
-      svcCard.style.cssText =
-        "border:1px solid #e2e8f0;background:#ffffff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;";
-
-      const topRow = document.createElement("div");
-      topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
-
-      const lbl = document.createElement("span");
-      lbl.textContent = serviceLabels[svcName] || svcName;
-      lbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.style.cssText =
-        "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
-
-      const syncSvcBtn = () => {
-        const on = Boolean(draftServices[svcName].enabled);
-        btn.textContent = on ? "Keep (ON)" : "Off";
-        if (on) setButtonActiveAccentStyle(btn);
-        else setButtonSoftIdleStyle(btn);
-      };
-
-      btn.onclick = () => {
-        draftServices[svcName].enabled = !draftServices[svcName].enabled;
-        syncSvcBtn();
-      };
-
-      syncSvcBtn();
-      topRow.appendChild(lbl);
-      topRow.appendChild(btn);
-      svcCard.appendChild(topRow);
-
-      Object.keys(baseCfg).forEach((fieldKey) => {
-        if (fieldKey === "enabled") return;
-        const inp = document.createElement("input");
-        inp.type = "text";
-        inp.value = curState[fieldKey] || "";
-        inp.placeholder = `${serviceLabels[svcName] || svcName} - ${fieldKey}`;
-        inp.style.cssText =
-          "width:100%;min-height:30px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.76rem;color:#111827;box-sizing:border-box;";
-        serviceInputRefs[svcName][fieldKey] = inp;
-        svcCard.appendChild(inp);
-      });
-
-      servicesBox.appendChild(svcCard);
-    });
-  }
-
-  const authBox = document.createElement("div");
-  authBox.style.cssText =
-    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
-
-  const authHead = document.createElement("span");
-  authHead.textContent = "Registration & Login Choices";
-  authHead.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
-  authBox.appendChild(authHead);
-
-  const authItems = [
-    ["registrationEnabled", "Registration"],
-    ["loginEnabled", "Login"],
-    ["forgotPasswordEnabled", "Forgot Password"],
-    ["otpVerificationEnabled", "OTP Verification"],
-    ["photoUploadEnabled", "Photo"],
-    ["avatarSelectionEnabled", "Avatar"],
-    ["googleLoginEnabled", "Google"],
-    ["facebookLoginEnabled", "Facebook"]
-  ];
-
-  authItems.forEach(([key, lblText]) => {
-    const row = document.createElement("div");
-    row.style.cssText =
-      "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 2px;";
-
-    const lbl = document.createElement("span");
-    lbl.textContent = lblText;
-    lbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
-
-    const choiceBtn = document.createElement("button");
-    choiceBtn.type = "button";
-    choiceBtn.style.cssText =
-      "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
-
-    const syncChoiceBtn = () => {
-      const on = Boolean(authState[key]);
-      choiceBtn.textContent = on ? "Keep (ON)" : "Off";
-      if (on) {
-        setButtonActiveAccentStyle(choiceBtn);
-      } else {
-        setButtonSoftIdleStyle(choiceBtn);
-      }
-    };
-
-    choiceBtn.onclick = () => {
-      authState[key] = !authState[key];
-      syncChoiceBtn();
-    };
-
-    syncChoiceBtn();
+    sync();
     row.appendChild(lbl);
-    row.appendChild(choiceBtn);
-    authBox.appendChild(row);
-  });
+    row.appendChild(btn);
+    extraSettingsBox.appendChild(row);
+  }
+
+  addSimpleToggleRow("Message", () => messageEnabled, (v) => { messageEnabled = v; });
+  addSimpleToggleRow("Contact", () => contactEnabled, (v) => { contactEnabled = v; });
+  addSimpleToggleRow("Photo Complaint (User)", () => photoComplaintEnabled, (v) => { photoComplaintEnabled = v; });
+
+  const modeRow = document.createElement("div");
+  modeRow.style.cssText = "display:flex;gap:8px;padding-top:4px;";
+  const lightBtn = document.createElement("button");
+  lightBtn.type = "button";
+  lightBtn.textContent = "Light Mode";
+  lightBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const darkBtn = document.createElement("button");
+  darkBtn.type = "button";
+  darkBtn.textContent = "Dark Mode";
+  darkBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const lCtrl = bindSoftToAccentButton(lightBtn, { isSelected: draftThemeMode === "light" });
+  const dCtrl = bindSoftToAccentButton(darkBtn, { isSelected: draftThemeMode === "dark" });
+  lightBtn.onclick = () => {
+    draftThemeMode = "light";
+    lCtrl.setSelected(true);
+    dCtrl.setSelected(false);
+    applyThemeModeClass("light");
+  };
+  darkBtn.onclick = () => {
+    draftThemeMode = "dark";
+    lCtrl.setSelected(false);
+    dCtrl.setSelected(true);
+    applyThemeModeClass("dark");
+  };
+  modeRow.appendChild(lightBtn);
+  modeRow.appendChild(darkBtn);
+  extraSettingsBox.appendChild(modeRow);
 
   const footer = document.createElement("div");
   footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
 
   const applyBtn = document.createElement("button");
   applyBtn.type = "button";
-  applyBtn.textContent = "Apply Choices";
+  applyBtn.textContent = "Apply";
   applyBtn.style.cssText =
     "padding:8px 16px;border-radius:10px;font-size:0.84rem;font-weight:800;cursor:pointer;";
   applyBtn.onclick = () => {
-    data.authServices = { ...authState };
+    data.bottomDockConfig = {
+      enabled: dockEnabledFlag,
+      optionCount: Math.max(0, Math.min(6, dockOptionCountVal)),
+      options: dockOptionsDraft
+    };
+    data.storeSettingsConfig = {
+      ...settingsCur,
+      messageEnabled,
+      contactEnabled,
+      photoComplaintEnabled
+    };
+    data.themeMode = draftThemeMode;
+    applyThemeModeClass(draftThemeMode);
 
-    const nextOverrides = {};
-    Object.keys(draftServices).forEach((svcName) => {
-      nextOverrides[svcName] = {
-        enabled: Boolean(draftServices[svcName].enabled)
-      };
-      const refs = serviceInputRefs[svcName] || {};
-      Object.keys(refs).forEach((fKey) => {
-        nextOverrides[svcName][fKey] = (refs[fKey].value || "").trim();
-      });
-    });
-    data.clientServicesOverride = nextOverrides;
-
-    const parsedMethods = payMethodsInput.value.split(",").map((s) => s.trim()).filter(Boolean);
-    if (typeof setOwnerPaymentSettings === "function") {
-      setOwnerPaymentSettings({
-        enabled: payBlock.isEnabled(),
-        methods: parsedMethods.length > 0 ? parsedMethods : payCur.methods
-      });
+    if (typeof renderBottomDockBar === "function") {
+      renderBottomDockBar();
     }
-
-    if (typeof setOwnerAddressSettings === "function") {
-      setOwnerAddressSettings({
-        enabled: addrBlock.isEnabled(),
-        serviceArea: addrAreaInput.value.trim()
-      });
-    }
-
-    const parsedSlots = timeSlotsInput.value.split(",").map((s) => s.trim()).filter(Boolean);
-    if (typeof setOwnerDeliveryTimeSettings === "function") {
-      setOwnerDeliveryTimeSettings({
-        enabled: timeBlock.isEnabled(),
-        slots: parsedSlots.length > 0 ? parsedSlots : timeCur.slots
-      });
-    }
-
-    const parsedDays = daysListInput.value.split(",").map((s) => s.trim()).filter(Boolean);
-    if (typeof setOwnerDeliveryDaysSettings === "function") {
-      setOwnerDeliveryDaysSettings({
-        enabled: daysBlock.isEnabled(),
-        activeDays: parsedDays
-      });
-    }
-
-    applyPhotoAndAvatarVisibilityInProfile(data.authServices);
     if (typeof saveData === "function") {
       saveData();
     }
-    if (typeof window.renderUserCheckoutOptionsOnStorePage === "function") {
-      window.renderUserCheckoutOptionsOnStorePage();
-    }
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     modal.remove();
+    attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
 
   footer.appendChild(applyBtn);
 
   card.appendChild(header);
-  card.appendChild(checkoutBox);
-  card.appendChild(servicesBox);
-  card.appendChild(authBox);
+  card.appendChild(dockBox);
+  card.appendChild(extraSettingsBox);
   card.appendChild(footer);
   modal.appendChild(card);
   document.body.appendChild(modal);
@@ -1354,7 +1286,19 @@ function attachBottomDockOwnerControls(data) {
     attachBottomDockOwnerControls(curData);
   };
 
+  const moreOptsBtn = document.createElement("button");
+  moreOptsBtn.type = "button";
+  moreOptsBtn.textContent = "More Options";
+  moreOptsBtn.style.cssText =
+    "padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(moreOptsBtn);
+  moreOptsBtn.onclick = (e) => {
+    e.stopPropagation();
+    openOwnerChoicesSelectionModal();
+  };
+
   ctrlStrip.appendChild(toggleOnOffBtn);
+  ctrlStrip.appendChild(moreOptsBtn);
   document.body.appendChild(ctrlStrip);
 
   if (dockEl && isDockOn) {
@@ -1400,11 +1344,12 @@ function openStandaloneColorPicker(initialColor, onChooseColor, onCancelRestore,
   const modal = document.createElement("div");
   modal.id = "ownerCustomColorPickerModal";
   modal.style.cssText =
-    "position:fixed;inset:0;z-index:160;background:rgba(15,23,42,0.55);display:flex;align-items:center;justify-content:center;padding:12px;";
+    "position:fixed;inset:0;z-index:160;background:rgba(15,23,42,0.55);display:flex;align-items:flex-end;justify-content:center;padding:0;touch-action:none;";
 
   const card = document.createElement("div");
   card.style.cssText =
-    "width:100%;max-width:440px;background:#ffffff;border-radius:14px;overflow:hidden;box-shadow:0 12px 32px rgba(15,23,42,0.28);";
+    "width:100%;max-width:480px;background:#ffffff;border-radius:16px 16px 0 0;overflow:hidden;box-shadow:0 -10px 30px rgba(15,23,42,0.28);touch-action:pan-y;";
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const header = document.createElement("div");
   header.style.cssText =
@@ -1753,50 +1698,6 @@ function makeLabeledSlider(labelText, min, max, step, initialVal, unitSuffix, ac
   };
 
   return wrap;
-}
-
-function lockBackgroundScrollOnBottomSheet(modalEl, cardEl) {
-  if (!modalEl || !cardEl) return;
-
-  cardEl.addEventListener("touchmove", (e) => {
-    e.stopPropagation();
-  }, { passive: true });
-
-  cardEl.addEventListener("wheel", (e) => {
-    e.stopPropagation();
-  }, { passive: true });
-
-  let backdropTouchY = null;
-  modalEl.addEventListener("touchstart", (e) => {
-    if (cardEl.contains(e.target)) {
-      backdropTouchY = null;
-      return;
-    }
-    if (e.touches && e.touches.length === 1) {
-      backdropTouchY = e.touches[0].clientY;
-    }
-  }, { passive: true });
-
-  modalEl.addEventListener("touchmove", (e) => {
-    if (cardEl.contains(e.target) || backdropTouchY === null) return;
-    if (e.touches && e.touches.length === 1) {
-      const curY = e.touches[0].clientY;
-      const dy = backdropTouchY - curY;
-      backdropTouchY = curY;
-      window.scrollBy(0, dy);
-      e.preventDefault();
-    }
-  }, { passive: false });
-
-  modalEl.addEventListener("touchend", () => {
-    backdropTouchY = null;
-  }, { passive: true });
-
-  modalEl.addEventListener("wheel", (e) => {
-    if (cardEl.contains(e.target)) return;
-    window.scrollBy(0, e.deltaY);
-    e.preventDefault();
-  }, { passive: false });
 }
 
 const INITIAL_OWNER_COVER_HEIGHT = (() => {
@@ -3107,21 +3008,17 @@ function openCustomTextStylePopup(config) {
     : "#111827";
   let draftItemImg = isItemBox ? (itemObj.img || "") : "";
 
-  const isBottomSheet = isItemBox || isSection;
+  const isBottomSheet = true;
   const modal = document.createElement("div");
   modal.id = "ownerStoreNameModal";
-  modal.style.cssText = isBottomSheet
-    ? "position:fixed;inset:0;z-index:125;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding:0;pointer-events:auto;touch-action:none;"
-    : "position:fixed;inset:0;z-index:125;background:rgba(15,23,42,0.58);display:flex;align-items:flex-start;justify-content:center;padding:8px;overflow-y:auto;";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:125;background:transparent;display:flex;align-items:flex-end;justify-content:center;padding:0;pointer-events:auto;touch-action:none;";
 
   const card = document.createElement("div");
-  card.style.cssText = isBottomSheet
-    ? "width:100%;max-width:480px;height:54vh;max-height:54vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#ffffff;border-top:2px solid #e2e8f0;border-radius:16px 16px 0 0;padding:10px 14px 18px;box-shadow:0 -10px 28px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:12px;pointer-events:auto;"
-    : "width:100%;max-width:100%;background:#ffffff;border-radius:14px;padding:12px 14px 16px;box-shadow:0 12px 32px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:12px;";
+  card.style.cssText =
+    "width:100%;max-width:480px;height:54vh;max-height:54vh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#ffffff;border-top:2px solid #e2e8f0;border-radius:16px 16px 0 0;padding:10px 14px 18px;box-shadow:0 -10px 28px rgba(15,23,42,0.22);display:flex;flex-direction:column;gap:12px;pointer-events:auto;";
 
-  if (isBottomSheet) {
-    lockBackgroundScrollOnBottomSheet(modal, card);
-  }
+  lockBackgroundScrollOnBottomSheet(modal, card);
 
   const stickyHeader = document.createElement("div");
   stickyHeader.style.cssText =
@@ -4452,7 +4349,7 @@ function attachOwnerStoreEditHandlers() {
   topRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
 
   const info = document.createElement("span");
-  info.textContent = "Store Editor (Draft Mode)";
+  info.textContent = "Store Editor";
   info.style.cssText = "font-size:0.82rem;font-weight:700;letter-spacing:0.2px;";
 
   const primaryActions = document.createElement("div");
