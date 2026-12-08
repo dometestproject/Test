@@ -1,4 +1,4 @@
-console.log("OWNER_EDIT_COMPLETE_V105");
+console.log("OWNER_EDIT_COMPLETE_V106");
 let pendingOwnerEditSlot = null;
 let partnerSwapSectionsOrder = false;
 
@@ -202,6 +202,11 @@ function removePartnerCardEditModalIfExists() {
   if (existing) existing.remove();
 }
 
+function removeTopBoxEditModalIfExists() {
+  const existing = document.getElementById("ownerTopBoxEditModal");
+  if (existing) existing.remove();
+}
+
 function formatPartnerPriceDisplay(item) {
   if (!item) return "";
   if (item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== "") {
@@ -210,6 +215,147 @@ function formatPartnerPriceDisplay(item) {
   }
   const numVal = Number(item.price || 0);
   return numVal > 0 ? `₹${numVal}` : "₹0";
+}
+
+function openTopProfileBoxEditPopup(data) {
+  removeTopBoxEditModalIfExists();
+  const fileInput = ensureOwnerInlineFileInput();
+  const topBoxCur = data.topProfileBoxConfig || {
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  let draftMode = topBoxCur.mode === "item" ? "item" : "profile";
+  const itemDraft = topBoxCur.item
+    ? { ...topBoxCur.item }
+    : { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+
+  const modal = document.createElement("div");
+  modal.id = "ownerTopBoxEditModal";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  const card = document.createElement("div");
+  card.style.cssText =
+    "width:100%;max-width:360px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+
+  const head = document.createElement("div");
+  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+  const title = document.createElement("span");
+  title.textContent = "Top Box Settings";
+  title.style.cssText = "font-size:0.95rem;font-weight:800;color:#111827;";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "X";
+  closeBtn.style.cssText = "border:none;background:#f8fafc;border-radius:8px;min-width:30px;min-height:30px;font-weight:700;cursor:pointer;";
+  closeBtn.onclick = () => modal.remove();
+  head.appendChild(title);
+  head.appendChild(closeBtn);
+
+  const modeRow = document.createElement("div");
+  modeRow.style.cssText = "display:flex;gap:8px;";
+  const profBtn = document.createElement("button");
+  profBtn.type = "button";
+  profBtn.textContent = "Profile Box";
+  profBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const itemBtn = document.createElement("button");
+  itemBtn.type = "button";
+  itemBtn.textContent = "Selling Item";
+  itemBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const pCtrl = bindSoftToAccentButton(profBtn, { isSelected: draftMode === "profile" });
+  const iCtrl = bindSoftToAccentButton(itemBtn, { isSelected: draftMode === "item" });
+
+  const itemFields = document.createElement("div");
+  itemFields.style.cssText = `display:${draftMode === "item" ? "flex" : "none"};flex-direction:column;gap:8px;`;
+
+  const photoRow = document.createElement("div");
+  photoRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+  const photoStatus = document.createElement("span");
+  photoStatus.textContent = itemDraft.img ? "Photo Set" : "No Photo";
+  photoStatus.style.cssText = "font-size:0.78rem;font-weight:700;color:#475569;";
+  const photoBtn = document.createElement("button");
+  photoBtn.type = "button";
+  photoBtn.textContent = "Choose Photo";
+  photoBtn.style.cssText = "padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:700;cursor:pointer;";
+  bindSoftToAccentButton(photoBtn);
+  photoBtn.onclick = () => {
+    pendingOwnerEditSlot = {
+      type: "topProfileItem",
+      onDonePhoto: (croppedUrl) => {
+        itemDraft.img = croppedUrl;
+        photoStatus.textContent = "Photo Set";
+      }
+    };
+    fileInput.value = "";
+    fileInput.click();
+  };
+  photoRow.appendChild(photoStatus);
+  photoRow.appendChild(photoBtn);
+
+  const nameInp = document.createElement("input");
+  nameInp.type = "text";
+  nameInp.value = itemDraft.name || "Item";
+  nameInp.placeholder = "Item Name";
+  nameInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const priceInp = document.createElement("input");
+  priceInp.type = "text";
+  priceInp.value = itemDraft.priceText !== undefined && itemDraft.priceText !== null
+    ? String(itemDraft.priceText)
+    : String(itemDraft.price ?? 0);
+  priceInp.placeholder = "Price";
+  priceInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  itemFields.appendChild(photoRow);
+  itemFields.appendChild(nameInp);
+  itemFields.appendChild(priceInp);
+
+  profBtn.onclick = () => {
+    draftMode = "profile";
+    pCtrl.setSelected(true);
+    iCtrl.setSelected(false);
+    itemFields.style.display = "none";
+  };
+  itemBtn.onclick = () => {
+    draftMode = "item";
+    pCtrl.setSelected(false);
+    iCtrl.setSelected(true);
+    itemFields.style.display = "flex";
+  };
+  modeRow.appendChild(profBtn);
+  modeRow.appendChild(itemBtn);
+
+  const footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.textContent = "Apply";
+  applyBtn.style.cssText = "padding:7px 16px;border-radius:8px;font-size:0.82rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(applyBtn);
+  applyBtn.onclick = () => {
+    const cleanPrice = (priceInp.value || "0").trim();
+    const numMatch = cleanPrice.match(/(\d+(?:\.\d+)?)/);
+    data.topProfileBoxConfig = {
+      mode: draftMode,
+      item: {
+        ...itemDraft,
+        id: itemDraft.id || "top-profile-item",
+        name: (nameInp.value || "").trim() || "Item",
+        priceText: cleanPrice || "0",
+        price: numMatch ? Number(numMatch[1]) : 0
+      }
+    };
+    modal.remove();
+    renderSections();
+    attachOwnerStoreEditHandlers();
+  };
+  footer.appendChild(applyBtn);
+
+  card.appendChild(head);
+  card.appendChild(modeRow);
+  card.appendChild(itemFields);
+  card.appendChild(footer);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
 }
 
 function openPartnerCardEditPopup(data, item, idx) {
@@ -459,9 +605,7 @@ function renderGroupedPartnerShopPopup(data) {
     swapBar.style.cssText =
       "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;";
     const swapLbl = document.createElement("span");
-    swapLbl.textContent = partnerSwapSectionsOrder
-      ? "Squares First"
-      : "Circles First";
+    swapLbl.textContent = partnerSwapSectionsOrder ? "Squares First" : "Circles First";
     swapLbl.style.cssText = "font-size:0.76rem;font-weight:800;color:#9a3412;";
 
     const swapBtn = document.createElement("button");
@@ -509,7 +653,7 @@ function openDockOptionEditPopup(data, dockCfg, optIdx) {
   const head = document.createElement("div");
   head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
   const title = document.createElement("span");
-  title.textContent = "Edit Option";
+  title.textContent = optIdx === 0 ? "First Circle Option" : "Edit Option";
   title.style.cssText = "font-size:0.95rem;font-weight:800;color:#111827;";
   const closeBtn = document.createElement("button");
   closeBtn.type = "button";
@@ -534,7 +678,7 @@ function openDockOptionEditPopup(data, dockCfg, optIdx) {
   const statusRow = document.createElement("div");
   statusRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
   const statusLbl = document.createElement("span");
-  statusLbl.textContent = "Status";
+  statusLbl.textContent = optIdx === 0 ? "User Visibility" : "Status";
   statusLbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
   const statusBtn = document.createElement("button");
   statusBtn.type = "button";
@@ -578,6 +722,56 @@ function openDockOptionEditPopup(data, dockCfg, optIdx) {
   document.body.appendChild(modal);
 }
 
+function syncFirstBottomCircleVisibility(data) {
+  const dockCfg = data && data.bottomDockConfig;
+  if (!dockCfg || !Array.isArray(dockCfg.options)) return;
+  const firstOpt = dockCfg.options[0];
+  const firstBtn = document.querySelector("#bottomDockOptionsRow .dock-circle-btn[data-dock-index='0']");
+  if (!firstBtn || !firstOpt) return;
+  if (firstOpt.enabled === false && !OWNER_EDIT_MODE) {
+    firstBtn.style.setProperty("display", "none", "important");
+  } else {
+    firstBtn.style.removeProperty("display");
+    firstBtn.style.opacity = firstOpt.enabled === false && OWNER_EDIT_MODE ? "0.45" : "1";
+  }
+}
+
+function syncTopProfileBoxMode(data) {
+  const curData = data || safeGetStoreDataRef();
+  const topBoxCfg = curData.topProfileBoxConfig || {
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (!topProfileBox) return;
+
+  if (topBoxCfg.mode === "item") {
+    const itemObj = topBoxCfg.item || { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+    const priceDisp = typeof formatItemPriceDisplay === "function"
+      ? formatItemPriceDisplay(itemObj)
+      : `₹${itemObj.price || 0}`;
+    topProfileBox.classList.remove("has-photo");
+    topProfileBox.style.padding = "0";
+    topProfileBox.innerHTML = `
+      ${itemObj.img ? `<img src="${itemObj.img}" alt="${itemObj.name || "Item"}" style="width:100%;height:74px;object-fit:cover;display:block;" />` : `<div style="width:100%;height:74px;background:#e5e7eb;"></div>`}
+      <div class="mini-box-body" style="padding:6px;text-align:left;width:100%;">
+        <div class="mini-box-name">${itemObj.name || "Item"}</div>
+        <div class="mini-box-price">${priceDisp}</div>
+      </div>
+    `;
+    topProfileBox.onclick = () => {
+      if (OWNER_EDIT_MODE) return;
+      if (typeof openOrderModal === "function") {
+        const sec0 = curData.sections && curData.sections[0];
+        if (sec0 && Array.isArray(sec0.items) && !sec0.items.some((i) => i.id === itemObj.id)) {
+          sec0.items.push(itemObj);
+        }
+        openOrderModal(0, itemObj.id);
+      }
+    };
+  }
+}
+
 function patchStorePopupsAndTopProfileForOwner(data) {
   const curData = data || safeGetStoreDataRef();
 
@@ -604,19 +798,8 @@ function patchStorePopupsAndTopProfileForOwner(data) {
     };
   }
 
-  const dockCfg = curData.bottomDockConfig;
-  if (dockCfg && Array.isArray(dockCfg.options)) {
-    const firstOpt = dockCfg.options[0];
-    const firstBtn = document.querySelector("#bottomDockOptionsRow .dock-circle-btn[data-dock-index='0']");
-    if (firstBtn && firstOpt) {
-      if (firstOpt.enabled === false && !OWNER_EDIT_MODE) {
-        firstBtn.style.setProperty("display", "none", "important");
-      } else {
-        firstBtn.style.removeProperty("display");
-        firstBtn.style.opacity = firstOpt.enabled === false && OWNER_EDIT_MODE ? "0.45" : "1";
-      }
-    }
-  }
+  syncFirstBottomCircleVisibility(curData);
+  syncTopProfileBoxMode(curData);
 }
 
 function openOwnerChoicesSelectionModal() {
@@ -851,7 +1034,7 @@ function attachBottomDockOwnerControls(data) {
     editTagBtn.className = "owner-dock-circle-edit-btn";
     editTagBtn.textContent = "Edit";
     editTagBtn.style.cssText =
-      `margin-top:2px;padding:1px 6px;border-radius:6px;font-size:0.62rem;font-weight:800;cursor:pointer;`;
+      "margin-top:2px;padding:1px 6px;border-radius:6px;font-size:0.62rem;font-weight:800;cursor:pointer;";
     bindSoftToAccentButton(editTagBtn);
     editTagBtn.onclick = (e) => {
       e.preventDefault();
@@ -965,6 +1148,7 @@ function removeOwnerStoreEditUI() {
   removeBottomDockEditorBarIfExists();
   removeDockOptionEditModalIfExists();
   removePartnerCardEditModalIfExists();
+  removeTopBoxEditModalIfExists();
   const dockEl = document.getElementById("storeBottomDock");
   if (dockEl) {
     dockEl.style.bottom = "0px";
@@ -3497,6 +3681,13 @@ function ensureOwnerInlineFileInput() {
           pItem.image = croppedUrl;
         }
       }, { frameW: 140, frameH: 140, outW: 400, outH: 400 });
+    } else if (slotInfo.type === "topProfileItem") {
+      openCoverPhotoEditor(file, (croppedUrl) => {
+        if (!croppedUrl) return;
+        if (typeof slotInfo.onDonePhoto === "function") {
+          slotInfo.onDonePhoto(croppedUrl);
+        }
+      }, { frameW: 120, frameH: 100, outW: 400, outH: 320 });
     }
   };
   return input;
@@ -3763,6 +3954,25 @@ function attachOwnerStoreEditHandlers() {
     coverWrap.style.overflow = "hidden";
     ensureCoverTitleAtBottom(coverWrap);
   }
+
+  // Top Profile Box: Edit button right on its own box
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (topProfileBox) {
+    topProfileBox.style.position = "relative";
+    const topEditBtn = document.createElement("button");
+    topEditBtn.type = "button";
+    topEditBtn.className = "owner-inline-edit-btn";
+    topEditBtn.textContent = "Edit";
+    topEditBtn.style.cssText =
+      `position:absolute;top:6px;right:6px;z-index:5;padding:2px 7px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:5px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.68rem;font-weight:700;cursor:pointer;`;
+    topEditBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openTopProfileBoxEditPopup(data);
+    };
+    topProfileBox.appendChild(topEditBtn);
+  }
+
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
   sectionEls.forEach((secEl, sIdx) => {
     const sec = data.sections[sIdx];
