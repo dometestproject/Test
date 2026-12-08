@@ -1,4 +1,4 @@
-console.log("OWNER_EDIT_COMPLETE_V107");
+console.log("OWNER_EDIT_COMPLETE_V108");
 
 let pendingOwnerEditSlot = null;
 let partnerSwapSectionsOrder = false;
@@ -223,14 +223,119 @@ function removeTopBoxEditModalIfExists() {
   if (existing) existing.remove();
 }
 
+function removeCustomPickerIfExists() {
+  const existing = document.getElementById("ownerCustomColorPickerModal");
+  if (existing) existing.remove();
+}
+
+function removeBoxSizePanelIfExists() {
+  if (typeof clearBoxPreviewHighlights === "function") clearBoxPreviewHighlights();
+  const existing = document.getElementById("ownerBoxSizePanelModal");
+  if (existing) existing.remove();
+}
+
+function removePriceEditorModalIfExists() {
+  const existing = document.getElementById("ownerItemPriceEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeStripHeightModalIfExists() {
+  const existing = document.getElementById("ownerStripHeightEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCustomAdModalIfExists() {
+  const existing = document.getElementById("ownerCustomAdEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCoverHeightModalIfExists() {
+  const existing = document.getElementById("ownerCoverHeightEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCoverManagerModalIfExists() {
+  const existing = document.getElementById("ownerCoverManagerModal");
+  if (existing) existing.remove();
+}
+
+function showBottomSavedPopup(message = "Saved Successfully") {
+  const existing = document.getElementById("ownerBottomSavedToast");
+  if (existing) existing.remove();
+
+  const toast = document.createElement("div");
+  toast.id = "ownerBottomSavedToast";
+  toast.textContent = message;
+  toast.style.cssText =
+    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
+
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    const el = document.getElementById("ownerBottomSavedToast");
+    if (el) el.remove();
+  }, 1800);
+}
+
+function removeOwnerStoreEditUI() {
+  const bar = document.getElementById("ownerLiveSaveBar");
+  if (bar) bar.remove();
+  const bottomBar = document.getElementById("ownerBottomRowControls");
+  if (bottomBar) bottomBar.remove();
+  removeBottomDockEditorBarIfExists();
+  removeDockOptionEditModalIfExists();
+  removePartnerCardEditModalIfExists();
+  removeTopBoxEditModalIfExists();
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.style.bottom = "0px";
+    dockEl.style.display = "";
+  }
+  const nameModal = document.getElementById("ownerStoreNameModal");
+  if (nameModal) nameModal.remove();
+  const editorScreen = document.getElementById("screenPhotoEditor");
+  if (editorScreen) {
+    editorScreen.remove();
+    coverEditorEventsBound = false;
+  }
+  removeCustomPickerIfExists();
+  removeBoxSizePanelIfExists();
+  removePriceEditorModalIfExists();
+  removeStripHeightModalIfExists();
+  removeCustomAdModalIfExists();
+  removeCoverHeightModalIfExists();
+  removeCoverManagerModalIfExists();
+  removeOwnerSelectionModalIfExists();
+  document.querySelectorAll(".owner-inline-edit-btn, .owner-dock-circle-edit-btn").forEach((btn) => btn.remove());
+  document.querySelectorAll(".owner-square-side-mark").forEach((el) => el.remove());
+}
+
 function formatPartnerPriceDisplay(item) {
-  if (!item) return "";
+  if (!item) return "₹0";
   if (item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== "") {
     const raw = String(item.priceText).trim();
     return raw.startsWith("₹") || raw.startsWith("$") ? raw : `₹${raw}`;
   }
   const numVal = Number(item.price || 0);
   return numVal > 0 ? `₹${numVal}` : "₹0";
+}
+
+function ensurePartnerItemsSeeded(partnerCfg, desiredCount) {
+  if (!Array.isArray(partnerCfg.items)) partnerCfg.items = [];
+  const totalNeeded = Math.max(desiredCount, 6);
+  for (let i = 0; i < totalNeeded; i++) {
+    if (!partnerCfg.items[i]) {
+      partnerCfg.items[i] = {
+        id: `partner-item-${i + 1}`,
+        name: "Item",
+        price: 0,
+        priceText: "0",
+        image: "",
+        shape: i % 2 === 0 ? "circle" : "square"
+      };
+    } else if (!partnerCfg.items[i].shape) {
+      partnerCfg.items[i].shape = i % 2 === 0 ? "circle" : "square";
+    }
+  }
 }
 
 function openTopProfileBoxEditPopup(data) {
@@ -523,21 +628,22 @@ function openPartnerCardEditPopup(data, item, idx) {
 }
 
 function renderGroupedPartnerShopPopup(data) {
+  const curData = data || safeGetStoreDataRef();
   const modal = document.getElementById("bottomPartnerShopModal");
   if (!modal) return;
-  const partnerCfg = data.partnerShopConfig || {
-    title: "Other Shop Items",
-    visibleCount: 20,
-    items: []
-  };
+  if (!curData.partnerShopConfig || typeof curData.partnerShopConfig !== "object") {
+    curData.partnerShopConfig = { title: "Other Shop Items", visibleCount: 20, items: [] };
+  }
+  const partnerCfg = curData.partnerShopConfig;
   const titleEl = document.getElementById("partnerShopModalTitle");
   const countTagEl = document.getElementById("partnerShopCountTag");
   const gridEl = document.getElementById("partnerShopMixedGrid");
   if (!gridEl) return;
 
   const maxLimit = typeof MAX_PARTNER_SHOP_ITEMS === "number" ? MAX_PARTNER_SHOP_ITEMS : 50;
-  const count = Math.max(0, Math.min(maxLimit, Number(partnerCfg.visibleCount ?? 20)));
-  if (!Array.isArray(partnerCfg.items)) partnerCfg.items = [];
+  const rawCount = Number(partnerCfg.visibleCount);
+  const count = Number.isFinite(rawCount) && rawCount > 0 ? Math.min(maxLimit, rawCount) : 6;
+  ensurePartnerItemsSeeded(partnerCfg, count);
   const visibleItems = partnerCfg.items.slice(0, count);
 
   if (titleEl) titleEl.textContent = partnerCfg.title || "Other Shop Items";
@@ -589,20 +695,16 @@ function renderGroupedPartnerShopPopup(data) {
       card.appendChild(priceEl);
 
       if (OWNER_EDIT_MODE) {
-        thumb.style.cursor = "pointer";
-        thumb.onclick = (e) => {
-          e.stopPropagation();
-          openPartnerCardEditPopup(data, item, idx);
-        };
         const editBtn = document.createElement("button");
         editBtn.type = "button";
+        editBtn.className = "owner-inline-edit-btn";
         editBtn.textContent = "Edit";
         editBtn.style.cssText =
-          "padding:2px 8px;border-radius:6px;font-size:0.68rem;font-weight:700;cursor:pointer;margin-top:2px;";
-        bindSoftToAccentButton(editBtn);
+          `position:absolute;top:6px;right:6px;z-index:4;padding:2px 7px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:5px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.68rem;font-weight:700;cursor:pointer;`;
         editBtn.onclick = (e) => {
+          e.preventDefault();
           e.stopPropagation();
-          openPartnerCardEditPopup(data, item, idx);
+          openPartnerCardEditPopup(curData, item, idx);
         };
         card.appendChild(editBtn);
       }
@@ -632,7 +734,7 @@ function renderGroupedPartnerShopPopup(data) {
     bindSoftToAccentButton(swapBtn);
     swapBtn.onclick = () => {
       partnerSwapSectionsOrder = !partnerSwapSectionsOrder;
-      renderGroupedPartnerShopPopup(data);
+      renderGroupedPartnerShopPopup(curData);
     };
 
     swapBar.appendChild(swapLbl);
@@ -825,27 +927,6 @@ function openOwnerChoicesSelectionModal() {
   const authOpts = getOwnerAuthOptions(data);
   const authState = { ...authOpts };
 
-  const dockCur = data.bottomDockConfig || {
-    enabled: true,
-    optionCount: 4,
-    options: []
-  };
-  let dockEnabledFlag = Boolean(dockCur.enabled);
-  let dockOptionCountVal = Math.max(0, Math.min(6, Number(dockCur.optionCount ?? 4)));
-  const dockOptionsDraft = Array.isArray(dockCur.options)
-    ? JSON.parse(JSON.stringify(dockCur.options))
-    : [];
-
-  const partnerCur = data.partnerShopConfig || {
-    title: "Other Shop Items",
-    visibleCount: 20,
-    items: []
-  };
-  let partnerVisibleCountVal = Math.max(0, Math.min(50, Number(partnerCur.visibleCount ?? 20)));
-  const partnerItemsDraft = Array.isArray(partnerCur.items)
-    ? JSON.parse(JSON.stringify(partnerCur.items))
-    : [];
-
   const payCur = typeof getPaymentSettings === "function"
     ? getPaymentSettings()
     : { enabled: true, methods: ["UPI", "Card", "COD"] };
@@ -885,111 +966,6 @@ function openOwnerChoicesSelectionModal() {
 
   header.appendChild(title);
   header.appendChild(closeBtn);
-
-  const dockBox = document.createElement("div");
-  dockBox.style.cssText =
-    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
-  const dockHead = document.createElement("div");
-  dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
-  const dockTitle = document.createElement("span");
-  dockTitle.textContent = "Bottom Bar (Max 6)";
-  dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
-  const dockToggleBtn = document.createElement("button");
-  dockToggleBtn.type = "button";
-  dockToggleBtn.style.cssText =
-    "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
-  const syncDockToggleBtn = () => {
-    dockToggleBtn.textContent = dockEnabledFlag ? "ON" : "OFF";
-    if (dockEnabledFlag) setButtonActiveAccentStyle(dockToggleBtn);
-    else setButtonSoftIdleStyle(dockToggleBtn);
-  };
-  dockToggleBtn.onclick = () => {
-    dockEnabledFlag = !dockEnabledFlag;
-    syncDockToggleBtn();
-  };
-  syncDockToggleBtn();
-  dockHead.appendChild(dockTitle);
-  dockHead.appendChild(dockToggleBtn);
-  dockBox.appendChild(dockHead);
-
-  const countControlRow = document.createElement("div");
-  countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
-  const countLbl = document.createElement("span");
-  countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
-  countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
-  const countBtnGroup = document.createElement("div");
-  countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
-  const minusOptBtn = document.createElement("button");
-  minusOptBtn.type = "button";
-  minusOptBtn.textContent = "-";
-  minusOptBtn.style.cssText =
-    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
-  const plusOptBtn = document.createElement("button");
-  plusOptBtn.type = "button";
-  plusOptBtn.textContent = "+";
-  plusOptBtn.style.cssText =
-    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
-  const syncDockCountText = () => {
-    countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
-  };
-  minusOptBtn.onclick = () => {
-    dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
-    syncDockCountText();
-  };
-  plusOptBtn.onclick = () => {
-    if (dockOptionCountVal >= 6) return;
-    while (dockOptionsDraft.length <= dockOptionCountVal) {
-      const n = dockOptionsDraft.length + 1;
-      dockOptionsDraft.push({
-        id: `custom${n}`,
-        key: `custom${n}`,
-        label: `Option ${n}`,
-        icon: "⭐",
-        enabled: true
-      });
-    }
-    dockOptionCountVal = Math.min(6, dockOptionCountVal + 1);
-    syncDockCountText();
-  };
-  countBtnGroup.appendChild(minusOptBtn);
-  countBtnGroup.appendChild(plusOptBtn);
-  countControlRow.appendChild(countLbl);
-  countControlRow.appendChild(countBtnGroup);
-  dockBox.appendChild(countControlRow);
-
-  const partnerCountRow = document.createElement("div");
-  partnerCountRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed #cbd5e1;";
-  const partnerCountLbl = document.createElement("span");
-  partnerCountLbl.textContent = `More Shop Items: ${partnerVisibleCountVal} / 50`;
-  partnerCountLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
-  const pCountBtns = document.createElement("div");
-  pCountBtns.style.cssText = "display:flex;gap:6px;";
-  const pMinusBtn = document.createElement("button");
-  pMinusBtn.type = "button";
-  pMinusBtn.textContent = "-";
-  pMinusBtn.style.cssText =
-    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
-  const pPlusBtn = document.createElement("button");
-  pPlusBtn.type = "button";
-  pPlusBtn.textContent = "+";
-  pPlusBtn.style.cssText =
-    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
-  const syncPartnerCountLabel = () => {
-    partnerCountLbl.textContent = `More Shop Items: ${partnerVisibleCountVal} / 50`;
-  };
-  pMinusBtn.onclick = () => {
-    partnerVisibleCountVal = Math.max(0, partnerVisibleCountVal - 1);
-    syncPartnerCountLabel();
-  };
-  pPlusBtn.onclick = () => {
-    partnerVisibleCountVal = Math.min(50, partnerVisibleCountVal + 1);
-    syncPartnerCountLabel();
-  };
-  pCountBtns.appendChild(pMinusBtn);
-  pCountBtns.appendChild(pPlusBtn);
-  partnerCountRow.appendChild(partnerCountLbl);
-  partnerCountRow.appendChild(pCountBtns);
-  dockBox.appendChild(partnerCountRow);
 
   const checkoutBox = document.createElement("div");
   checkoutBox.style.cssText =
@@ -1233,17 +1209,6 @@ function openOwnerChoicesSelectionModal() {
     "padding:8px 16px;border-radius:10px;font-size:0.84rem;font-weight:800;cursor:pointer;";
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
-    data.bottomDockConfig = {
-      enabled: dockEnabledFlag,
-      optionCount: Math.max(0, Math.min(6, dockOptionCountVal)),
-      options: dockOptionsDraft
-    };
-    data.partnerShopConfig = {
-      ...(data.partnerShopConfig || {}),
-      title: (data.partnerShopConfig && data.partnerShopConfig.title) || "Other Shop Items",
-      visibleCount: Math.max(0, Math.min(50, partnerVisibleCountVal)),
-      items: partnerItemsDraft
-    };
 
     const nextOverrides = {};
     Object.keys(draftServices).forEach((svcName) => {
@@ -1289,12 +1254,6 @@ function openOwnerChoicesSelectionModal() {
     }
 
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
-    if (typeof renderSections === "function") {
-      renderSections();
-    }
-    if (typeof renderBottomDockBar === "function") {
-      renderBottomDockBar();
-    }
     if (typeof saveData === "function") {
       saveData();
     }
@@ -1306,14 +1265,12 @@ function openOwnerChoicesSelectionModal() {
       void liveCfg;
     }
     modal.remove();
-    attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
 
   footer.appendChild(applyBtn);
 
   card.appendChild(header);
-  card.appendChild(dockBox);
   card.appendChild(checkoutBox);
   card.appendChild(servicesBox);
   card.appendChild(authBox);
@@ -1381,19 +1338,7 @@ function attachBottomDockOwnerControls(data) {
     attachOwnerStoreEditHandlers();
   };
 
-  const moreOptsBtn = document.createElement("button");
-  moreOptsBtn.type = "button";
-  moreOptsBtn.textContent = "More Options";
-  moreOptsBtn.style.cssText =
-    "padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
-  bindSoftToAccentButton(moreOptsBtn);
-  moreOptsBtn.onclick = (e) => {
-    e.stopPropagation();
-    openOwnerChoicesSelectionModal();
-  };
-
   ctrlStrip.appendChild(toggleOnOffBtn);
-  ctrlStrip.appendChild(moreOptsBtn);
   document.body.appendChild(ctrlStrip);
 
   if (dockEl && isDockOn) {
@@ -1405,92 +1350,6 @@ function attachBottomDockOwnerControls(data) {
 
 function openOwnerStoreEditView() {
   window.location.href = "index.html?ownerEdit=1";
-}
-
-function removeCustomPickerIfExists() {
-  const existing = document.getElementById("ownerCustomColorPickerModal");
-  if (existing) existing.remove();
-}
-
-function removeBoxSizePanelIfExists() {
-  clearBoxPreviewHighlights();
-  const existing = document.getElementById("ownerBoxSizePanelModal");
-  if (existing) existing.remove();
-}
-
-function removePriceEditorModalIfExists() {
-  const existing = document.getElementById("ownerItemPriceEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeStripHeightModalIfExists() {
-  const existing = document.getElementById("ownerStripHeightEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCustomAdModalIfExists() {
-  const existing = document.getElementById("ownerCustomAdEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCoverHeightModalIfExists() {
-  const existing = document.getElementById("ownerCoverHeightEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCoverManagerModalIfExists() {
-  const existing = document.getElementById("ownerCoverManagerModal");
-  if (existing) existing.remove();
-}
-
-function showBottomSavedPopup(message = "Saved Successfully") {
-  const existing = document.getElementById("ownerBottomSavedToast");
-  if (existing) existing.remove();
-
-  const toast = document.createElement("div");
-  toast.id = "ownerBottomSavedToast";
-  toast.textContent = message;
-  toast.style.cssText =
-    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
-
-  document.body.appendChild(toast);
-  setTimeout(() => {
-    const el = document.getElementById("ownerBottomSavedToast");
-    if (el) el.remove();
-  }, 1800);
-}
-
-function removeOwnerStoreEditUI() {
-  const bar = document.getElementById("ownerLiveSaveBar");
-  if (bar) bar.remove();
-  const bottomBar = document.getElementById("ownerBottomRowControls");
-  if (bottomBar) bottomBar.remove();
-  removeBottomDockEditorBarIfExists();
-  removeDockOptionEditModalIfExists();
-  removePartnerCardEditModalIfExists();
-  removeTopBoxEditModalIfExists();
-  const dockEl = document.getElementById("storeBottomDock");
-  if (dockEl) {
-    dockEl.style.bottom = "0px";
-    dockEl.style.display = "";
-  }
-  const nameModal = document.getElementById("ownerStoreNameModal");
-  if (nameModal) nameModal.remove();
-  const editorScreen = document.getElementById("screenPhotoEditor");
-  if (editorScreen) {
-    editorScreen.remove();
-    coverEditorEventsBound = false;
-  }
-  removeCustomPickerIfExists();
-  removeBoxSizePanelIfExists();
-  removePriceEditorModalIfExists();
-  removeStripHeightModalIfExists();
-  removeCustomAdModalIfExists();
-  removeCoverHeightModalIfExists();
-  removeCoverManagerModalIfExists();
-  removeOwnerSelectionModalIfExists();
-  document.querySelectorAll(".owner-inline-edit-btn, .owner-dock-circle-edit-btn").forEach((btn) => btn.remove());
-  document.querySelectorAll(".owner-square-side-mark").forEach((el) => el.remove());
 }
 
 function syncCoverOnlyEditState() {
@@ -4592,14 +4451,6 @@ function attachOwnerStoreEditHandlers() {
   saveBtn.onclick = () => {
     commitDraftStoreData();
     draftStoreData = JSON.parse(JSON.stringify(storeData));
-    if (typeof isServiceActive === "function" && isServiceActive("dataStorage")) {
-      const dbCfg = getServiceConfig("dataStorage").config;
-      void dbCfg;
-    }
-    if (typeof isServiceActive === "function" && isServiceActive("liveService")) {
-      const liveCfg = getServiceConfig("liveService").config;
-      void liveCfg;
-    }
     renderHeader();
     ensureCoverTitleAtBottom(document.querySelector(".cover-wrapper"));
     renderSections();
