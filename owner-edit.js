@@ -1,4 +1,4 @@
-console.log("OWNER_EDIT_COMPLETE_V106");
+console.log("OWNER_EDIT_COMPLETE_V107");
 let pendingOwnerEditSlot = null;
 let partnerSwapSectionsOrder = false;
 
@@ -182,6 +182,42 @@ function bindSoftToAccentButton(btn, { isSelected = false, onBeforeClick = null,
   };
 }
 
+function removeCustomPickerIfExists() {
+  const existing = document.getElementById("ownerCustomColorPickerModal");
+  if (existing) existing.remove();
+}
+
+function removeBoxSizePanelIfExists() {
+  if (typeof clearBoxPreviewHighlights === "function") clearBoxPreviewHighlights();
+  const existing = document.getElementById("ownerBoxSizePanelModal");
+  if (existing) existing.remove();
+}
+
+function removePriceEditorModalIfExists() {
+  const existing = document.getElementById("ownerItemPriceEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeStripHeightModalIfExists() {
+  const existing = document.getElementById("ownerStripHeightEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCustomAdModalIfExists() {
+  const existing = document.getElementById("ownerCustomAdEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCoverHeightModalIfExists() {
+  const existing = document.getElementById("ownerCoverHeightEditorModal");
+  if (existing) existing.remove();
+}
+
+function removeCoverManagerModalIfExists() {
+  const existing = document.getElementById("ownerCoverManagerModal");
+  if (existing) existing.remove();
+}
+
 function removeOwnerSelectionModalIfExists() {
   const existing = document.getElementById("ownerChoicesSelectionModal");
   if (existing) existing.remove();
@@ -205,6 +241,54 @@ function removePartnerCardEditModalIfExists() {
 function removeTopBoxEditModalIfExists() {
   const existing = document.getElementById("ownerTopBoxEditModal");
   if (existing) existing.remove();
+}
+
+function showBottomSavedPopup(message = "Saved Successfully") {
+  const existing = document.getElementById("ownerBottomSavedToast");
+  if (existing) existing.remove();
+  const toast = document.createElement("div");
+  toast.id = "ownerBottomSavedToast";
+  toast.textContent = message;
+  toast.style.cssText =
+    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
+  document.body.appendChild(toast);
+  setTimeout(() => {
+    const el = document.getElementById("ownerBottomSavedToast");
+    if (el) el.remove();
+  }, 1800);
+}
+
+function removeOwnerStoreEditUI() {
+  const bar = document.getElementById("ownerLiveSaveBar");
+  if (bar) bar.remove();
+  const bottomBar = document.getElementById("ownerBottomRowControls");
+  if (bottomBar) bottomBar.remove();
+  removeBottomDockEditorBarIfExists();
+  removeDockOptionEditModalIfExists();
+  removePartnerCardEditModalIfExists();
+  removeTopBoxEditModalIfExists();
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.style.bottom = "0px";
+    dockEl.style.display = "";
+  }
+  const nameModal = document.getElementById("ownerStoreNameModal");
+  if (nameModal) nameModal.remove();
+  const editorScreen = document.getElementById("screenPhotoEditor");
+  if (editorScreen) {
+    editorScreen.remove();
+    coverEditorEventsBound = false;
+  }
+  removeCustomPickerIfExists();
+  removeBoxSizePanelIfExists();
+  removePriceEditorModalIfExists();
+  removeStripHeightModalIfExists();
+  removeCustomAdModalIfExists();
+  removeCoverHeightModalIfExists();
+  removeCoverManagerModalIfExists();
+  removeOwnerSelectionModalIfExists();
+  document.querySelectorAll(".owner-inline-edit-btn, .owner-dock-circle-edit-btn").forEach((btn) => btn.remove());
+  document.querySelectorAll(".owner-square-side-mark").forEach((el) => el.remove());
 }
 
 function formatPartnerPriceDisplay(item) {
@@ -1087,90 +1171,6 @@ function attachBottomDockOwnerControls(data) {
 
 function openOwnerStoreEditView() {
   window.location.href = "index.html?ownerEdit=1";
-}
-
-function removeCustomPickerIfExists() {
-  const existing = document.getElementById("ownerCustomColorPickerModal");
-  if (existing) existing.remove();
-}
-
-function removeBoxSizePanelIfExists() {
-  clearBoxPreviewHighlights();
-  const existing = document.getElementById("ownerBoxSizePanelModal");
-  if (existing) existing.remove();
-}
-
-function removePriceEditorModalIfExists() {
-  const existing = document.getElementById("ownerItemPriceEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeStripHeightModalIfExists() {
-  const existing = document.getElementById("ownerStripHeightEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCustomAdModalIfExists() {
-  const existing = document.getElementById("ownerCustomAdEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCoverHeightModalIfExists() {
-  const existing = document.getElementById("ownerCoverHeightEditorModal");
-  if (existing) existing.remove();
-}
-
-function removeCoverManagerModalIfExists() {
-  const existing = document.getElementById("ownerCoverManagerModal");
-  if (existing) existing.remove();
-}
-
-function showBottomSavedPopup(message = "Saved Successfully") {
-  const existing = document.getElementById("ownerBottomSavedToast");
-  if (existing) existing.remove();
-  const toast = document.createElement("div");
-  toast.id = "ownerBottomSavedToast";
-  toast.textContent = message;
-  toast.style.cssText =
-    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
-  document.body.appendChild(toast);
-  setTimeout(() => {
-    const el = document.getElementById("ownerBottomSavedToast");
-    if (el) el.remove();
-  }, 1800);
-}
-
-function removeOwnerStoreEditUI() {
-  const bar = document.getElementById("ownerLiveSaveBar");
-  if (bar) bar.remove();
-  const bottomBar = document.getElementById("ownerBottomRowControls");
-  if (bottomBar) bottomBar.remove();
-  removeBottomDockEditorBarIfExists();
-  removeDockOptionEditModalIfExists();
-  removePartnerCardEditModalIfExists();
-  removeTopBoxEditModalIfExists();
-  const dockEl = document.getElementById("storeBottomDock");
-  if (dockEl) {
-    dockEl.style.bottom = "0px";
-    dockEl.style.display = "";
-  }
-  const nameModal = document.getElementById("ownerStoreNameModal");
-  if (nameModal) nameModal.remove();
-  const editorScreen = document.getElementById("screenPhotoEditor");
-  if (editorScreen) {
-    editorScreen.remove();
-    coverEditorEventsBound = false;
-  }
-  removeCustomPickerIfExists();
-  removeBoxSizePanelIfExists();
-  removePriceEditorModalIfExists();
-  removeStripHeightModalIfExists();
-  removeCustomAdModalIfExists();
-  removeCoverHeightModalIfExists();
-  removeCoverManagerModalIfExists();
-  removeOwnerSelectionModalIfExists();
-  document.querySelectorAll(".owner-inline-edit-btn, .owner-dock-circle-edit-btn").forEach((btn) => btn.remove());
-  document.querySelectorAll(".owner-square-side-mark").forEach((el) => el.remove());
 }
 
 function syncCoverOnlyEditState() {
@@ -3046,7 +3046,9 @@ function openCustomTextStylePopup(config) {
       draftItemImg = "";
       itemObj.img = "";
       if (photoStatusBadge) photoStatusBadge.textContent = "No Photo";
-      syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      if (typeof syncTargetBoxPhotoOnScreen === "function") {
+        syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      }
     };
     pBtnGroup.appendChild(pickPhotoBtn);
     pBtnGroup.appendChild(removePhotoBtn);
@@ -3078,7 +3080,9 @@ function openCustomTextStylePopup(config) {
         priceLiveBadge.style.fontSize = `${draftPriceSize}px`;
         priceLiveBadge.style.color = draftPriceColor;
       }
-      const domPriceEl = getTargetBoxPriceElement(config.sIdx, config.itemId);
+      const domPriceEl = typeof getTargetBoxPriceElement === "function"
+        ? getTargetBoxPriceElement(config.sIdx, config.itemId)
+        : null;
       if (domPriceEl) {
         domPriceEl.textContent = disp;
         domPriceEl.style.setProperty("font-size", `${draftPriceSize}px`, "important");
@@ -3150,7 +3154,9 @@ function openCustomTextStylePopup(config) {
     if (isItemBox) {
       draftItemImg = "";
       itemObj.img = "";
-      syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      if (typeof syncTargetBoxPhotoOnScreen === "function") {
+        syncTargetBoxPhotoOnScreen(config.sIdx, config.itemId, "");
+      }
       if (photoStatusBadge) photoStatusBadge.textContent = "No Photo";
       draftPriceText = "0";
       if (priceInput) priceInput.value = "0";
@@ -3164,7 +3170,9 @@ function openCustomTextStylePopup(config) {
         priceLiveBadge.style.fontSize = `${draftPriceSize}px`;
         priceLiveBadge.style.color = draftPriceColor;
       }
-      const domPriceEl = getTargetBoxPriceElement(config.sIdx, config.itemId);
+      const domPriceEl = typeof getTargetBoxPriceElement === "function"
+        ? getTargetBoxPriceElement(config.sIdx, config.itemId)
+        : null;
       if (domPriceEl) {
         domPriceEl.textContent = "₹0";
         domPriceEl.style.setProperty("font-size", `${draftPriceSize}px`, "important");
@@ -3655,7 +3663,7 @@ function ensureOwnerInlineFileInput() {
         data.coverSlots[slotIdx] = adjustedUrl;
         data.coverImg = data.coverSlots.find(Boolean) || adjustedUrl;
         syncCoverOnlyEditState();
-        if (wasFirstEmpty) {
+        if (wasFirstEmpty && typeof peekNextCoverHint === "function") {
           peekNextCoverHint();
         }
       });
@@ -3670,7 +3678,9 @@ function ensureOwnerInlineFileInput() {
         if (item) {
           item.img = croppedUrl;
         }
-        syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
+        if (typeof syncTargetBoxPhotoOnScreen === "function") {
+          syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
+        }
       }, cropDims);
     } else if (slotInfo.type === "partnerItem") {
       openCoverPhotoEditor(file, (croppedUrl) => {
@@ -3839,7 +3849,7 @@ function lockOwnerPage() {
   setOwnerEditMode(false);
   draftStoreData = null;
   pendingOwnerEditSlot = null;
-  clearInterval(coverAutoScrollTimer);
+  if (typeof coverAutoScrollTimer !== "undefined") clearInterval(coverAutoScrollTimer);
   const panel = document.getElementById("ownerPanel");
   if (panel) panel.classList.remove("active");
   const pinInput = document.getElementById("ownerPinInput");
@@ -3851,10 +3861,373 @@ function lockOwnerPage() {
 }
 
 function renderOwnerWorkspace() {
-  updateLimitsBadge();
-  renderFolderGrid();
+  if (typeof updateLimitsBadge === "function") updateLimitsBadge();
+  if (typeof renderFolderGrid === "function") renderFolderGrid();
   if (typeof selectOwnerFolder === "function") {
-    selectOwnerFolder(activeFolderIdx || 0);
+    selectOwnerFolder(typeof activeFolderIdx !== "undefined" ? activeFolderIdx : 0);
+  }
+}
+
+function syncFirstBottomCircleVisibility(data) {
+  const dockCfg = data && data.bottomDockConfig;
+  if (!dockCfg || !Array.isArray(dockCfg.options)) return;
+  const firstOpt = dockCfg.options[0];
+  const firstBtn = document.querySelector("#bottomDockOptionsRow .dock-circle-btn[data-dock-index='0']");
+  if (!firstBtn || !firstOpt) return;
+  if (firstOpt.enabled === false && !OWNER_EDIT_MODE) {
+    firstBtn.style.setProperty("display", "none", "important");
+  } else {
+    firstBtn.style.removeProperty("display");
+    firstBtn.style.opacity = firstOpt.enabled === false && OWNER_EDIT_MODE ? "0.45" : "1";
+  }
+}
+
+function syncTopProfileBoxMode(data) {
+  const curData = data || safeGetStoreDataRef();
+  const topBoxCfg = curData.topProfileBoxConfig || {
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (!topProfileBox) return;
+
+  if (topBoxCfg.mode === "item") {
+    const itemObj = topBoxCfg.item || { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+    const priceDisp = typeof formatItemPriceDisplay === "function"
+      ? formatItemPriceDisplay(itemObj)
+      : `₹${itemObj.price || 0}`;
+    topProfileBox.classList.remove("has-photo");
+    topProfileBox.style.padding = "0";
+    topProfileBox.innerHTML = `
+      ${itemObj.img ? `<img src="${itemObj.img}" alt="${itemObj.name || "Item"}" style="width:100%;height:74px;object-fit:cover;display:block;" />` : `<div style="width:100%;height:74px;background:#e5e7eb;"></div>`}
+      <div class="mini-box-body" style="padding:6px;text-align:left;width:100%;">
+        <div class="mini-box-name">${itemObj.name || "Item"}</div>
+        <div class="mini-box-price">${priceDisp}</div>
+      </div>
+    `;
+    topProfileBox.onclick = () => {
+      if (OWNER_EDIT_MODE) return;
+      if (typeof openOrderModal === "function") {
+        const sec0 = curData.sections && curData.sections[0];
+        if (sec0 && Array.isArray(sec0.items) && !sec0.items.some((i) => i.id === itemObj.id)) {
+          sec0.items.push(itemObj);
+        }
+        openOrderModal(0, itemObj.id);
+      }
+    };
+  }
+}
+
+function patchStorePopupsAndTopProfileForOwner(data) {
+  const curData = data || safeGetStoreDataRef();
+
+  if (typeof window.handleBottomDockOptionClick === "function" && !window.__ownerDockProfilePatched) {
+    window.__ownerDockProfilePatched = true;
+    const origDockHandler = window.handleBottomDockOptionClick;
+    window.handleBottomDockOptionClick = function (optionKey, optionObj) {
+      if (optionKey === "userHub" || optionKey === "profile") {
+        if (typeof openRegistrationPopup === "function") {
+          openRegistrationPopup();
+          return;
+        }
+      }
+      return origDockHandler.call(this, optionKey, optionObj);
+    };
+  }
+
+  if (typeof window.openBottomPartnerShopModal === "function" && !window.__ownerPartnerGroupedPatched) {
+    window.__ownerPartnerGroupedPatched = true;
+    const origPartnerOpen = window.openBottomPartnerShopModal;
+    window.openBottomPartnerShopModal = function () {
+      origPartnerOpen.call(this);
+      renderGroupedPartnerShopPopup(safeGetStoreDataRef());
+    };
+  }
+
+  syncFirstBottomCircleVisibility(curData);
+  syncTopProfileBoxMode(curData);
+}
+
+function openOwnerChoicesSelectionModal() {
+  removeOwnerSelectionModalIfExists();
+  const data = safeGetStoreDataRef();
+  const dockCur = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  let dockEnabledFlag = Boolean(dockCur.enabled);
+  let dockOptionCountVal = Math.max(0, Math.min(6, Number(dockCur.optionCount ?? 4)));
+  const dockOptionsDraft = Array.isArray(dockCur.options)
+    ? JSON.parse(JSON.stringify(dockCur.options))
+    : [];
+
+  const partnerCur = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+  let partnerVisibleCountVal = Math.max(0, Math.min(50, Number(partnerCur.visibleCount ?? 20)));
+  const partnerItemsDraft = Array.isArray(partnerCur.items)
+    ? JSON.parse(JSON.stringify(partnerCur.items))
+    : [];
+
+  const modal = document.createElement("div");
+  modal.id = "ownerChoicesSelectionModal";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:165;background:rgba(15,23,42,0.58);display:flex;align-items:flex-end;justify-content:center;padding:0;";
+  const card = document.createElement("div");
+  card.style.cssText =
+    "width:100%;max-width:480px;max-height:76vh;overflow-y:auto;background:#ffffff;border-radius:16px 16px 0 0;padding:14px 16px 20px;box-shadow:0 -10px 30px rgba(15,23,42,0.28);display:flex;flex-direction:column;gap:12px;color:#111827;";
+
+  const header = document.createElement("div");
+  header.style.cssText =
+    "display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #e2e8f0;";
+  const title = document.createElement("span");
+  title.textContent = "Bottom Options";
+  title.style.cssText = "font-size:0.98rem;font-weight:800;color:#111827;";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "X";
+  closeBtn.style.cssText =
+    "border:none;background:#f8fafc;border-radius:8px;min-width:32px;min-height:32px;font-weight:700;color:#334155;cursor:pointer;";
+  closeBtn.onclick = () => modal.remove();
+  header.appendChild(title);
+  header.appendChild(closeBtn);
+
+  const dockBox = document.createElement("div");
+  dockBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+  const dockHead = document.createElement("div");
+  dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const dockTitle = document.createElement("span");
+  dockTitle.textContent = "Bottom Bar";
+  dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  const dockToggleBtn = document.createElement("button");
+  dockToggleBtn.type = "button";
+  dockToggleBtn.style.cssText =
+    "min-width:86px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const syncDockToggleBtn = () => {
+    dockToggleBtn.textContent = dockEnabledFlag ? "ON" : "OFF";
+    if (dockEnabledFlag) setButtonActiveAccentStyle(dockToggleBtn);
+    else setButtonSoftIdleStyle(dockToggleBtn);
+  };
+  dockToggleBtn.onclick = () => {
+    dockEnabledFlag = !dockEnabledFlag;
+    syncDockToggleBtn();
+  };
+  syncDockToggleBtn();
+  dockHead.appendChild(dockTitle);
+  dockHead.appendChild(dockToggleBtn);
+  dockBox.appendChild(dockHead);
+
+  const countControlRow = document.createElement("div");
+  countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const countLbl = document.createElement("span");
+  countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
+  countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+  const countBtnGroup = document.createElement("div");
+  countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const minusOptBtn = document.createElement("button");
+  minusOptBtn.type = "button";
+  minusOptBtn.textContent = "-";
+  minusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const plusOptBtn = document.createElement("button");
+  plusOptBtn.type = "button";
+  plusOptBtn.textContent = "+";
+  plusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const syncDockCountText = () => {
+    countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
+  };
+  minusOptBtn.onclick = () => {
+    dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
+    syncDockCountText();
+  };
+  plusOptBtn.onclick = () => {
+    if (dockOptionCountVal >= 6) return;
+    while (dockOptionsDraft.length <= dockOptionCountVal) {
+      const n = dockOptionsDraft.length + 1;
+      dockOptionsDraft.push({
+        id: `custom${n}`,
+        key: `custom${n}`,
+        label: `Option ${n}`,
+        icon: "⭐",
+        enabled: true
+      });
+    }
+    dockOptionCountVal = Math.min(6, dockOptionCountVal + 1);
+    syncDockCountText();
+  };
+  countBtnGroup.appendChild(minusOptBtn);
+  countBtnGroup.appendChild(plusOptBtn);
+  countControlRow.appendChild(countLbl);
+  countControlRow.appendChild(countBtnGroup);
+  dockBox.appendChild(countControlRow);
+
+  const partnerAdminBox = document.createElement("div");
+  partnerAdminBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px;";
+  const partnerAdminTitle = document.createElement("span");
+  partnerAdminTitle.textContent = "More Shop Items";
+  partnerAdminTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  partnerAdminBox.appendChild(partnerAdminTitle);
+
+  const partnerCountRow = document.createElement("div");
+  partnerCountRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const partnerCountLbl = document.createElement("span");
+  partnerCountLbl.textContent = `Items Count: ${partnerVisibleCountVal} / 50`;
+  partnerCountLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+  const pCountBtns = document.createElement("div");
+  pCountBtns.style.cssText = "display:flex;gap:6px;";
+  const pMinusBtn = document.createElement("button");
+  pMinusBtn.type = "button";
+  pMinusBtn.textContent = "-";
+  pMinusBtn.style.cssText =
+    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const pPlusBtn = document.createElement("button");
+  pPlusBtn.type = "button";
+  pPlusBtn.textContent = "+";
+  pPlusBtn.style.cssText =
+    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const syncPartnerCountLabel = () => {
+    partnerCountLbl.textContent = `Items Count: ${partnerVisibleCountVal} / 50`;
+  };
+  pMinusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.max(0, partnerVisibleCountVal - 1);
+    syncPartnerCountLabel();
+  };
+  pPlusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.min(50, partnerVisibleCountVal + 1);
+    syncPartnerCountLabel();
+  };
+  pCountBtns.appendChild(pMinusBtn);
+  pCountBtns.appendChild(pPlusBtn);
+  partnerCountRow.appendChild(partnerCountLbl);
+  partnerCountRow.appendChild(pCountBtns);
+  partnerAdminBox.appendChild(partnerCountRow);
+
+  const footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.textContent = "Apply";
+  applyBtn.style.cssText =
+    "padding:8px 16px;border-radius:10px;font-size:0.84rem;font-weight:800;cursor:pointer;";
+  applyBtn.onclick = () => {
+    data.bottomDockConfig = {
+      enabled: dockEnabledFlag,
+      optionCount: Math.max(0, Math.min(6, dockOptionCountVal)),
+      options: dockOptionsDraft
+    };
+    data.partnerShopConfig = {
+      ...(data.partnerShopConfig || {}),
+      title: (data.partnerShopConfig && data.partnerShopConfig.title) || "Other Shop Items",
+      visibleCount: Math.max(0, Math.min(50, partnerVisibleCountVal)),
+      items: partnerItemsDraft
+    };
+    if (typeof renderSections === "function") {
+      renderSections();
+    }
+    if (typeof renderBottomDockBar === "function") {
+      renderBottomDockBar();
+    }
+    if (typeof saveData === "function") {
+      saveData();
+    }
+    modal.remove();
+    attachOwnerStoreEditHandlers();
+  };
+  bindSoftToAccentButton(applyBtn);
+  footer.appendChild(applyBtn);
+
+  card.appendChild(header);
+  card.appendChild(dockBox);
+  card.appendChild(partnerAdminBox);
+  card.appendChild(footer);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+}
+
+function attachBottomDockOwnerControls(data) {
+  removeBottomDockEditorBarIfExists();
+
+  const dockCfg = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  if (!Array.isArray(dockCfg.options)) dockCfg.options = [];
+  const isDockOn = dockCfg.enabled !== false;
+  const curCount = Math.max(0, Math.min(6, Number(dockCfg.optionCount ?? 4)));
+  dockCfg.optionCount = curCount;
+
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.classList.remove("collapsed");
+    dockEl.classList.remove("hidden-by-owner");
+    dockEl.style.display = isDockOn ? "" : "none";
+  }
+
+  const circleBtns = document.querySelectorAll("#bottomDockOptionsRow .dock-circle-btn");
+  circleBtns.forEach((btn, idx) => {
+    const existingEditBtn = btn.querySelector(".owner-dock-circle-edit-btn");
+    if (existingEditBtn) existingEditBtn.remove();
+
+    const editTagBtn = document.createElement("button");
+    editTagBtn.type = "button";
+    editTagBtn.className = "owner-dock-circle-edit-btn";
+    editTagBtn.textContent = "Edit";
+    editTagBtn.style.cssText =
+      "margin-top:2px;padding:1px 6px;border-radius:6px;font-size:0.62rem;font-weight:800;cursor:pointer;";
+    bindSoftToAccentButton(editTagBtn);
+    editTagBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openDockOptionEditPopup(data, dockCfg, idx);
+    };
+    btn.appendChild(editTagBtn);
+  });
+
+  const ctrlStrip = document.createElement("div");
+  ctrlStrip.id = "ownerBottomDockEditorBar";
+  ctrlStrip.style.cssText =
+    "position:fixed;left:0;right:0;bottom:0;z-index:95;background:#ffffff;border-top:2px solid #fdba74;box-shadow:0 -4px 16px rgba(15,23,42,0.14);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;";
+
+  const toggleOnOffBtn = document.createElement("button");
+  toggleOnOffBtn.type = "button";
+  toggleOnOffBtn.textContent = isDockOn ? "Bottom: ON" : "Bottom: OFF";
+  toggleOnOffBtn.style.cssText =
+    "padding:4px 9px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
+  if (isDockOn) setButtonActiveAccentStyle(toggleOnOffBtn);
+  else setButtonSoftIdleStyle(toggleOnOffBtn);
+  toggleOnOffBtn.onclick = (e) => {
+    e.stopPropagation();
+    data.bottomDockConfig.enabled = !isDockOn;
+    renderSections();
+    attachOwnerStoreEditHandlers();
+  };
+
+  const moreOptsBtn = document.createElement("button");
+  moreOptsBtn.type = "button";
+  moreOptsBtn.textContent = "More Options";
+  moreOptsBtn.style.cssText =
+    "padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(moreOptsBtn);
+  moreOptsBtn.onclick = (e) => {
+    e.stopPropagation();
+    openOwnerChoicesSelectionModal();
+  };
+
+  ctrlStrip.appendChild(toggleOnOffBtn);
+  ctrlStrip.appendChild(moreOptsBtn);
+  document.body.appendChild(ctrlStrip);
+
+  if (dockEl && isDockOn) {
+    dockEl.style.bottom = "42px";
+  } else if (dockEl) {
+    dockEl.style.bottom = "0px";
   }
 }
 
@@ -3955,7 +4328,6 @@ function attachOwnerStoreEditHandlers() {
     ensureCoverTitleAtBottom(coverWrap);
   }
 
-  // Top Profile Box: Edit button right on its own box
   const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
   if (topProfileBox) {
     topProfileBox.style.position = "relative";
