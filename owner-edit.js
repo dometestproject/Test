@@ -1,4 +1,4 @@
-console.log("OWNER_EDIT_COMPLETE_V108");
+console.log("OWNER_EDIT_COMPLETE_V109");
 
 let pendingOwnerEditSlot = null;
 let partnerSwapSectionsOrder = false;
@@ -916,6 +916,20 @@ function patchStorePopupsAndTopProfileForOwner(data) {
     };
   }
 
+  if (typeof window.renderBottomDockBar === "function" && !window.__ownerRenderDockPatched) {
+    window.__ownerRenderDockPatched = true;
+    const origRenderDock = window.renderBottomDockBar;
+    window.renderBottomDockBar = function () {
+      const res = origRenderDock.apply(this, arguments);
+      if (OWNER_EDIT_MODE && document.body.getAttribute("data-page") !== "owner") {
+        attachBottomDockOwnerControls(safeGetStoreDataRef());
+      } else {
+        syncFirstBottomCircleVisibility(safeGetStoreDataRef());
+      }
+      return res;
+    };
+  }
+
   syncFirstBottomCircleVisibility(curData);
   syncTopProfileBoxMode(curData);
 }
@@ -1280,13 +1294,13 @@ function openOwnerChoicesSelectionModal() {
 }
 
 function attachBottomDockOwnerControls(data) {
+  const curData = data || safeGetStoreDataRef();
   removeBottomDockEditorBarIfExists();
 
-  const dockCfg = data.bottomDockConfig || {
-    enabled: true,
-    optionCount: 4,
-    options: []
-  };
+  if (!curData.bottomDockConfig || typeof curData.bottomDockConfig !== "object") {
+    curData.bottomDockConfig = { enabled: true, optionCount: 4, options: [] };
+  }
+  const dockCfg = curData.bottomDockConfig;
   if (!Array.isArray(dockCfg.options)) dockCfg.options = [];
   const isDockOn = dockCfg.enabled !== false;
   const curCount = Math.max(0, Math.min(6, Number(dockCfg.optionCount ?? 4)));
@@ -1314,7 +1328,7 @@ function attachBottomDockOwnerControls(data) {
     editTagBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      openDockOptionEditPopup(data, dockCfg, idx);
+      openDockOptionEditPopup(curData, dockCfg, idx);
     };
     btn.appendChild(editTagBtn);
   });
@@ -1333,9 +1347,11 @@ function attachBottomDockOwnerControls(data) {
   else setButtonSoftIdleStyle(toggleOnOffBtn);
   toggleOnOffBtn.onclick = (e) => {
     e.stopPropagation();
-    data.bottomDockConfig.enabled = !isDockOn;
-    renderSections();
-    attachOwnerStoreEditHandlers();
+    dockCfg.enabled = !isDockOn;
+    if (typeof renderBottomDockBar === "function") {
+      renderBottomDockBar();
+    }
+    attachBottomDockOwnerControls(curData);
   };
 
   ctrlStrip.appendChild(toggleOnOffBtn);
@@ -4730,6 +4746,9 @@ function attachOwnerStoreEditHandlers() {
     sectionsContainer.insertAdjacentElement("afterend", bottomControls);
   }
 
+  if (typeof renderBottomDockBar === "function") {
+    renderBottomDockBar();
+  }
   attachBottomDockOwnerControls(data);
 
   if (typeof syncStripBarCornerDesign === "function") {
