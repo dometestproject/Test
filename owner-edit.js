@@ -1,6 +1,7 @@
-console.log("OWNER_EDIT_COMPLETE_V101");
+console.log("OWNER_EDIT_COMPLETE_V107");
 
 let pendingOwnerEditSlot = null;
+let partnerSwapSectionsOrder = false;
 
 function ensureCoverTitleAtBottom(coverWrap) {
   if (!coverWrap) return;
@@ -202,12 +203,648 @@ function removeOwnerSelectionModalIfExists() {
   if (existing) existing.remove();
 }
 
+function removeBottomDockEditorBarIfExists() {
+  const existing = document.getElementById("ownerBottomDockEditorBar");
+  if (existing) existing.remove();
+}
+
+function removeDockOptionEditModalIfExists() {
+  const existing = document.getElementById("ownerDockOptionEditModal");
+  if (existing) existing.remove();
+}
+
+function removePartnerCardEditModalIfExists() {
+  const existing = document.getElementById("ownerPartnerCardEditModal");
+  if (existing) existing.remove();
+}
+
+function removeTopBoxEditModalIfExists() {
+  const existing = document.getElementById("ownerTopBoxEditModal");
+  if (existing) existing.remove();
+}
+
+function formatPartnerPriceDisplay(item) {
+  if (!item) return "";
+  if (item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== "") {
+    const raw = String(item.priceText).trim();
+    return raw.startsWith("₹") || raw.startsWith("$") ? raw : `₹${raw}`;
+  }
+  const numVal = Number(item.price || 0);
+  return numVal > 0 ? `₹${numVal}` : "₹0";
+}
+
+function openTopProfileBoxEditPopup(data) {
+  removeTopBoxEditModalIfExists();
+  const fileInput = ensureOwnerInlineFileInput();
+  const topBoxCur = data.topProfileBoxConfig || {
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  let draftMode = topBoxCur.mode === "item" ? "item" : "profile";
+  const itemDraft = topBoxCur.item
+    ? { ...topBoxCur.item }
+    : { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+
+  const modal = document.createElement("div");
+  modal.id = "ownerTopBoxEditModal";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  const card = document.createElement("div");
+  card.style.cssText =
+    "width:100%;max-width:360px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+
+  const head = document.createElement("div");
+  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+  const title = document.createElement("span");
+  title.textContent = "Top Box Settings";
+  title.style.cssText = "font-size:0.95rem;font-weight:800;color:#111827;";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "X";
+  closeBtn.style.cssText = "border:none;background:#f8fafc;border-radius:8px;min-width:30px;min-height:30px;font-weight:700;cursor:pointer;";
+  closeBtn.onclick = () => modal.remove();
+  head.appendChild(title);
+  head.appendChild(closeBtn);
+
+  const modeRow = document.createElement("div");
+  modeRow.style.cssText = "display:flex;gap:8px;";
+  const profBtn = document.createElement("button");
+  profBtn.type = "button";
+  profBtn.textContent = "Profile Box";
+  profBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const itemBtn = document.createElement("button");
+  itemBtn.type = "button";
+  itemBtn.textContent = "Selling Item";
+  itemBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const pCtrl = bindSoftToAccentButton(profBtn, { isSelected: draftMode === "profile" });
+  const iCtrl = bindSoftToAccentButton(itemBtn, { isSelected: draftMode === "item" });
+
+  const itemFields = document.createElement("div");
+  itemFields.style.cssText = `display:${draftMode === "item" ? "flex" : "none"};flex-direction:column;gap:8px;`;
+
+  const photoRow = document.createElement("div");
+  photoRow.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;";
+  const photoStatus = document.createElement("span");
+  photoStatus.textContent = itemDraft.img ? "Photo Set" : "No Photo";
+  photoStatus.style.cssText = "font-size:0.78rem;font-weight:700;color:#475569;";
+  const photoBtn = document.createElement("button");
+  photoBtn.type = "button";
+  photoBtn.textContent = "Choose Photo";
+  photoBtn.style.cssText = "padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:700;cursor:pointer;";
+  bindSoftToAccentButton(photoBtn);
+  photoBtn.onclick = () => {
+    pendingOwnerEditSlot = {
+      type: "topProfileItem",
+      onDonePhoto: (croppedUrl) => {
+        itemDraft.img = croppedUrl;
+        photoStatus.textContent = "Photo Set";
+      }
+    };
+    fileInput.value = "";
+    fileInput.click();
+  };
+  photoRow.appendChild(photoStatus);
+  photoRow.appendChild(photoBtn);
+
+  const nameInp = document.createElement("input");
+  nameInp.type = "text";
+  nameInp.value = itemDraft.name || "Item";
+  nameInp.placeholder = "Item Name";
+  nameInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const priceInp = document.createElement("input");
+  priceInp.type = "text";
+  priceInp.value = itemDraft.priceText !== undefined && itemDraft.priceText !== null
+    ? String(itemDraft.priceText)
+    : String(itemDraft.price ?? 0);
+  priceInp.placeholder = "Price";
+  priceInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  itemFields.appendChild(photoRow);
+  itemFields.appendChild(nameInp);
+  itemFields.appendChild(priceInp);
+
+  profBtn.onclick = () => {
+    draftMode = "profile";
+    pCtrl.setSelected(true);
+    iCtrl.setSelected(false);
+    itemFields.style.display = "none";
+  };
+  itemBtn.onclick = () => {
+    draftMode = "item";
+    pCtrl.setSelected(false);
+    iCtrl.setSelected(true);
+    itemFields.style.display = "flex";
+  };
+  modeRow.appendChild(profBtn);
+  modeRow.appendChild(itemBtn);
+
+  const footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.textContent = "Apply";
+  applyBtn.style.cssText = "padding:7px 16px;border-radius:8px;font-size:0.82rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(applyBtn);
+  applyBtn.onclick = () => {
+    const cleanPrice = (priceInp.value || "0").trim();
+    const numMatch = cleanPrice.match(/(\d+(?:\.\d+)?)/);
+    data.topProfileBoxConfig = {
+      mode: draftMode,
+      item: {
+        ...itemDraft,
+        id: itemDraft.id || "top-profile-item",
+        name: (nameInp.value || "").trim() || "Item",
+        priceText: cleanPrice || "0",
+        price: numMatch ? Number(numMatch[1]) : 0
+      }
+    };
+    modal.remove();
+    renderSections();
+    attachOwnerStoreEditHandlers();
+  };
+  footer.appendChild(applyBtn);
+
+  card.appendChild(head);
+  card.appendChild(modeRow);
+  card.appendChild(itemFields);
+  card.appendChild(footer);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+}
+
+function openPartnerCardEditPopup(data, item, idx) {
+  removePartnerCardEditModalIfExists();
+  const fileInput = ensureOwnerInlineFileInput();
+  let draftName = item.name || "Item";
+  let draftPriceText = item.priceText !== undefined && item.priceText !== null && String(item.priceText).trim() !== ""
+    ? String(item.priceText)
+    : String(item.price ?? 0);
+  let draftImage = item.image || "";
+  let draftShape = item.shape === "square" ? "square" : "circle";
+
+  const modal = document.createElement("div");
+  modal.id = "ownerPartnerCardEditModal";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  const card = document.createElement("div");
+  card.style.cssText =
+    "width:100%;max-width:360px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+
+  const head = document.createElement("div");
+  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+  const title = document.createElement("span");
+  title.textContent = "Edit Item";
+  title.style.cssText = "font-size:0.95rem;font-weight:800;color:#111827;";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "X";
+  closeBtn.style.cssText = "border:none;background:#f8fafc;border-radius:8px;min-width:30px;min-height:30px;font-weight:700;cursor:pointer;";
+  closeBtn.onclick = () => modal.remove();
+  head.appendChild(title);
+  head.appendChild(closeBtn);
+
+  const previewRow = document.createElement("div");
+  previewRow.style.cssText = "display:flex;align-items:center;gap:10px;";
+  const previewThumb = document.createElement("div");
+  const syncPreviewThumb = () => {
+    previewThumb.className = `partner-item-thumb ${draftShape === "square" ? "shape-square" : "shape-circle"}`;
+    previewThumb.style.width = "64px";
+    previewThumb.style.height = "64px";
+    if (draftImage) {
+      previewThumb.innerHTML = `<img src="${draftImage}" alt="" style="width:100%;height:100%;object-fit:cover;" />`;
+    } else {
+      previewThumb.innerHTML = "";
+    }
+  };
+  syncPreviewThumb();
+
+  const photoBtn = document.createElement("button");
+  photoBtn.type = "button";
+  photoBtn.textContent = "Choose Photo";
+  photoBtn.style.cssText = "padding:6px 12px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;";
+  bindSoftToAccentButton(photoBtn);
+  photoBtn.onclick = () => {
+    pendingOwnerEditSlot = {
+      type: "partnerItem",
+      partnerIdx: idx,
+      reopenPartnerModal: true,
+      onPartnerPhotoCropped: (croppedUrl) => {
+        draftImage = croppedUrl;
+        syncPreviewThumb();
+      }
+    };
+    fileInput.value = "";
+    fileInput.click();
+  };
+
+  const removePhotoBtn = document.createElement("button");
+  removePhotoBtn.type = "button";
+  removePhotoBtn.textContent = "Remove Photo";
+  removePhotoBtn.style.cssText = "padding:6px 10px;border:1px solid #fecaca;border-radius:8px;background:#fff5f5;color:#b91c1c;font-size:0.76rem;font-weight:700;cursor:pointer;";
+  removePhotoBtn.onclick = () => {
+    draftImage = "";
+    syncPreviewThumb();
+  };
+
+  previewRow.appendChild(previewThumb);
+  previewRow.appendChild(photoBtn);
+  previewRow.appendChild(removePhotoBtn);
+
+  const nameInp = document.createElement("input");
+  nameInp.type = "text";
+  nameInp.value = draftName;
+  nameInp.placeholder = "Item Name";
+  nameInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const priceInp = document.createElement("input");
+  priceInp.type = "text";
+  priceInp.value = draftPriceText;
+  priceInp.placeholder = "Price";
+  priceInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const shapeRow = document.createElement("div");
+  shapeRow.style.cssText = "display:flex;gap:8px;";
+  const circleBtn = document.createElement("button");
+  circleBtn.type = "button";
+  circleBtn.textContent = "Circle";
+  circleBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;";
+  const squareBtn = document.createElement("button");
+  squareBtn.type = "button";
+  squareBtn.textContent = "Square";
+  squareBtn.style.cssText = "flex:1;padding:6px 10px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;";
+  const cCtrl = bindSoftToAccentButton(circleBtn, { isSelected: draftShape === "circle" });
+  const sCtrl = bindSoftToAccentButton(squareBtn, { isSelected: draftShape === "square" });
+  circleBtn.onclick = () => {
+    draftShape = "circle";
+    cCtrl.setSelected(true);
+    sCtrl.setSelected(false);
+    syncPreviewThumb();
+  };
+  squareBtn.onclick = () => {
+    draftShape = "square";
+    cCtrl.setSelected(false);
+    sCtrl.setSelected(true);
+    syncPreviewThumb();
+  };
+  shapeRow.appendChild(circleBtn);
+  shapeRow.appendChild(squareBtn);
+
+  const footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+  const saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.textContent = "Apply";
+  saveBtn.style.cssText = "padding:7px 16px;border-radius:8px;font-size:0.82rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(saveBtn);
+  saveBtn.onclick = () => {
+    const cleanPrice = (priceInp.value || "0").trim();
+    const numMatch = cleanPrice.match(/(\d+(?:\.\d+)?)/);
+    item.name = (nameInp.value || "").trim() || "Item";
+    item.priceText = cleanPrice || "0";
+    item.price = numMatch ? Number(numMatch[1]) : 0;
+    item.image = draftImage;
+    item.shape = draftShape;
+    modal.remove();
+    renderGroupedPartnerShopPopup(data);
+  };
+  footer.appendChild(saveBtn);
+
+  card.appendChild(head);
+  card.appendChild(previewRow);
+  card.appendChild(nameInp);
+  card.appendChild(priceInp);
+  card.appendChild(shapeRow);
+  card.appendChild(footer);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+}
+
+function renderGroupedPartnerShopPopup(data) {
+  const modal = document.getElementById("bottomPartnerShopModal");
+  if (!modal) return;
+  const partnerCfg = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+  const titleEl = document.getElementById("partnerShopModalTitle");
+  const countTagEl = document.getElementById("partnerShopCountTag");
+  const gridEl = document.getElementById("partnerShopMixedGrid");
+  if (!gridEl) return;
+
+  const maxLimit = typeof MAX_PARTNER_SHOP_ITEMS === "number" ? MAX_PARTNER_SHOP_ITEMS : 50;
+  const count = Math.max(0, Math.min(maxLimit, Number(partnerCfg.visibleCount ?? 20)));
+  if (!Array.isArray(partnerCfg.items)) partnerCfg.items = [];
+  const visibleItems = partnerCfg.items.slice(0, count);
+
+  if (titleEl) titleEl.textContent = partnerCfg.title || "Other Shop Items";
+  if (countTagEl) countTagEl.textContent = `${visibleItems.length} items`;
+
+  gridEl.innerHTML = "";
+  gridEl.style.display = "flex";
+  gridEl.style.flexDirection = "column";
+  gridEl.style.gap = "12px";
+
+  const circles = visibleItems
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.shape !== "square");
+  const squares = visibleItems
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item }) => item.shape === "square");
+
+  function buildCardsGrid(listArr, shapeClass) {
+    const subGrid = document.createElement("div");
+    subGrid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:10px;";
+
+    listArr.forEach(({ item, idx }) => {
+      const card = document.createElement("div");
+      card.className = "partner-item-card";
+      card.style.position = "relative";
+
+      const thumb = document.createElement("div");
+      thumb.className = `partner-item-thumb ${shapeClass}`;
+      if (item.image) {
+        thumb.innerHTML = `<img src="${item.image}" alt="${item.name || "Item"}" />`;
+      } else {
+        thumb.innerHTML = "";
+      }
+
+      const itemNameText = item.name || "Item";
+      const priceTextDisp = formatPartnerPriceDisplay(item);
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "partner-item-name";
+      nameEl.textContent = itemNameText;
+      nameEl.title = itemNameText;
+
+      const priceEl = document.createElement("div");
+      priceEl.textContent = priceTextDisp;
+      priceEl.style.cssText = "font-size:0.74rem;font-weight:700;color:var(--primary);line-height:1.1;";
+
+      card.appendChild(thumb);
+      card.appendChild(nameEl);
+      card.appendChild(priceEl);
+
+      if (OWNER_EDIT_MODE) {
+        thumb.style.cursor = "pointer";
+        thumb.onclick = (e) => {
+          e.stopPropagation();
+          openPartnerCardEditPopup(data, item, idx);
+        };
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.textContent = "Edit";
+        editBtn.style.cssText =
+          "padding:2px 8px;border-radius:6px;font-size:0.68rem;font-weight:700;cursor:pointer;margin-top:2px;";
+        bindSoftToAccentButton(editBtn);
+        editBtn.onclick = (e) => {
+          e.stopPropagation();
+          openPartnerCardEditPopup(data, item, idx);
+        };
+        card.appendChild(editBtn);
+      }
+
+      subGrid.appendChild(card);
+    });
+
+    return subGrid;
+  }
+
+  const circleGrid = buildCardsGrid(circles, "shape-circle");
+  const squareGrid = buildCardsGrid(squares, "shape-square");
+
+  if (OWNER_EDIT_MODE) {
+    const swapBar = document.createElement("div");
+    swapBar.style.cssText =
+      "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;";
+    const swapLbl = document.createElement("span");
+    swapLbl.textContent = partnerSwapSectionsOrder ? "Squares First" : "Circles First";
+    swapLbl.style.cssText = "font-size:0.76rem;font-weight:800;color:#9a3412;";
+
+    const swapBtn = document.createElement("button");
+    swapBtn.type = "button";
+    swapBtn.textContent = partnerSwapSectionsOrder ? "Circles First" : "Squares First";
+    swapBtn.style.cssText =
+      "padding:4px 10px;border-radius:8px;font-size:0.74rem;font-weight:800;cursor:pointer;";
+    bindSoftToAccentButton(swapBtn);
+    swapBtn.onclick = () => {
+      partnerSwapSectionsOrder = !partnerSwapSectionsOrder;
+      renderGroupedPartnerShopPopup(data);
+    };
+
+    swapBar.appendChild(swapLbl);
+    swapBar.appendChild(swapBtn);
+    gridEl.appendChild(swapBar);
+  }
+
+  if (partnerSwapSectionsOrder) {
+    gridEl.appendChild(squareGrid);
+    gridEl.appendChild(circleGrid);
+  } else {
+    gridEl.appendChild(circleGrid);
+    gridEl.appendChild(squareGrid);
+  }
+}
+
+function openDockOptionEditPopup(data, dockCfg, optIdx) {
+  removeDockOptionEditModalIfExists();
+  if (!Array.isArray(dockCfg.options) || !dockCfg.options[optIdx]) return;
+  const opt = dockCfg.options[optIdx];
+  let draftLabel = opt.label || "";
+  let draftIcon = opt.icon || "⭐";
+  let draftEnabled = opt.enabled !== false;
+
+  const modal = document.createElement("div");
+  modal.id = "ownerDockOptionEditModal";
+  modal.style.cssText =
+    "position:fixed;inset:0;z-index:180;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:14px;";
+
+  const card = document.createElement("div");
+  card.style.cssText =
+    "width:100%;max-width:340px;background:#ffffff;border-radius:16px;padding:14px 16px;box-shadow:0 14px 32px rgba(15,23,42,0.3);display:flex;flex-direction:column;gap:10px;color:#111827;";
+
+  const head = document.createElement("div");
+  head.style.cssText = "display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid #e2e8f0;";
+  const title = document.createElement("span");
+  title.textContent = optIdx === 0 ? "First Circle Option" : "Edit Option";
+  title.style.cssText = "font-size:0.95rem;font-weight:800;color:#111827;";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.textContent = "X";
+  closeBtn.style.cssText = "border:none;background:#f8fafc;border-radius:8px;min-width:30px;min-height:30px;font-weight:700;cursor:pointer;";
+  closeBtn.onclick = () => modal.remove();
+  head.appendChild(title);
+  head.appendChild(closeBtn);
+
+  const labelInp = document.createElement("input");
+  labelInp.type = "text";
+  labelInp.value = draftLabel;
+  labelInp.placeholder = "Option Name";
+  labelInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const iconInp = document.createElement("input");
+  iconInp.type = "text";
+  iconInp.value = draftIcon;
+  iconInp.placeholder = "Icon / Emoji";
+  iconInp.style.cssText = "width:100%;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.84rem;color:#111827;";
+
+  const statusRow = document.createElement("div");
+  statusRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;";
+  const statusLbl = document.createElement("span");
+  statusLbl.textContent = optIdx === 0 ? "User Visibility" : "Status";
+  statusLbl.style.cssText = "font-size:0.82rem;font-weight:700;color:#1e293b;";
+  const statusBtn = document.createElement("button");
+  statusBtn.type = "button";
+  statusBtn.style.cssText = "min-width:74px;padding:4px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const syncStatusBtn = () => {
+    statusBtn.textContent = draftEnabled ? "ON" : "OFF";
+    if (draftEnabled) setButtonActiveAccentStyle(statusBtn);
+    else setButtonSoftIdleStyle(statusBtn);
+  };
+  statusBtn.onclick = () => {
+    draftEnabled = !draftEnabled;
+    syncStatusBtn();
+  };
+  syncStatusBtn();
+  statusRow.appendChild(statusLbl);
+  statusRow.appendChild(statusBtn);
+
+  const footer = document.createElement("div");
+  footer.style.cssText = "display:flex;justify-content:flex-end;gap:8px;margin-top:4px;";
+  const applyBtn = document.createElement("button");
+  applyBtn.type = "button";
+  applyBtn.textContent = "Apply";
+  applyBtn.style.cssText = "padding:7px 16px;border-radius:8px;font-size:0.82rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(applyBtn);
+  applyBtn.onclick = () => {
+    opt.label = (labelInp.value || "").trim();
+    opt.icon = (iconInp.value || "").trim() || "⭐";
+    opt.enabled = draftEnabled;
+    modal.remove();
+    renderSections();
+    attachOwnerStoreEditHandlers();
+  };
+  footer.appendChild(applyBtn);
+
+  card.appendChild(head);
+  card.appendChild(labelInp);
+  card.appendChild(iconInp);
+  card.appendChild(statusRow);
+  card.appendChild(footer);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+}
+
+function syncFirstBottomCircleVisibility(data) {
+  const dockCfg = data && data.bottomDockConfig;
+  if (!dockCfg || !Array.isArray(dockCfg.options)) return;
+  const firstOpt = dockCfg.options[0];
+  const firstBtn = document.querySelector("#bottomDockOptionsRow .dock-circle-btn[data-dock-index='0']");
+  if (!firstBtn || !firstOpt) return;
+  if (firstOpt.enabled === false && !OWNER_EDIT_MODE) {
+    firstBtn.style.setProperty("display", "none", "important");
+  } else {
+    firstBtn.style.removeProperty("display");
+    firstBtn.style.opacity = firstOpt.enabled === false && OWNER_EDIT_MODE ? "0.45" : "1";
+  }
+}
+
+function syncTopProfileBoxMode(data) {
+  const curData = data || safeGetStoreDataRef();
+  const topBoxCfg = curData.topProfileBoxConfig || {
+    mode: "profile",
+    item: { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" }
+  };
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (!topProfileBox) return;
+
+  if (topBoxCfg.mode === "item") {
+    const itemObj = topBoxCfg.item || { id: "top-profile-item", name: "Item", price: 0, priceText: "0", img: "" };
+    const priceDisp = typeof formatItemPriceDisplay === "function"
+      ? formatItemPriceDisplay(itemObj)
+      : `₹${itemObj.price || 0}`;
+    topProfileBox.classList.remove("has-photo");
+    topProfileBox.style.padding = "0";
+    topProfileBox.innerHTML = `
+      ${itemObj.img ? `<img src="${itemObj.img}" alt="${itemObj.name || "Item"}" style="width:100%;height:74px;object-fit:cover;display:block;" />` : `<div style="width:100%;height:74px;background:#e5e7eb;"></div>`}
+      <div class="mini-box-body" style="padding:6px;text-align:left;width:100%;">
+        <div class="mini-box-name">${itemObj.name || "Item"}</div>
+        <div class="mini-box-price">${priceDisp}</div>
+      </div>
+    `;
+    topProfileBox.onclick = () => {
+      if (OWNER_EDIT_MODE) return;
+      if (typeof openOrderModal === "function") {
+        const sec0 = curData.sections && curData.sections[0];
+        if (sec0 && Array.isArray(sec0.items) && !sec0.items.some((i) => i.id === itemObj.id)) {
+          sec0.items.push(itemObj);
+        }
+        openOrderModal(0, itemObj.id);
+      }
+    };
+  }
+}
+
+function patchStorePopupsAndTopProfileForOwner(data) {
+  const curData = data || safeGetStoreDataRef();
+
+  if (typeof window.handleBottomDockOptionClick === "function" && !window.__ownerDockProfilePatched) {
+    window.__ownerDockProfilePatched = true;
+    const origDockHandler = window.handleBottomDockOptionClick;
+    window.handleBottomDockOptionClick = function (optionKey, optionObj) {
+      if (optionKey === "userHub" || optionKey === "profile") {
+        if (typeof openRegistrationPopup === "function") {
+          openRegistrationPopup();
+          return;
+        }
+      }
+      return origDockHandler.call(this, optionKey, optionObj);
+    };
+  }
+
+  if (typeof window.openBottomPartnerShopModal === "function" && !window.__ownerPartnerGroupedPatched) {
+    window.__ownerPartnerGroupedPatched = true;
+    const origPartnerOpen = window.openBottomPartnerShopModal;
+    window.openBottomPartnerShopModal = function () {
+      origPartnerOpen.call(this);
+      renderGroupedPartnerShopPopup(safeGetStoreDataRef());
+    };
+  }
+
+  syncFirstBottomCircleVisibility(curData);
+  syncTopProfileBoxMode(curData);
+}
+
 function openOwnerChoicesSelectionModal() {
   removeOwnerSelectionModalIfExists();
   const data = safeGetStoreDataRef();
 
   const authOpts = getOwnerAuthOptions(data);
   const authState = { ...authOpts };
+
+  const dockCur = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  let dockEnabledFlag = Boolean(dockCur.enabled);
+  let dockOptionCountVal = Math.max(0, Math.min(6, Number(dockCur.optionCount ?? 4)));
+  const dockOptionsDraft = Array.isArray(dockCur.options)
+    ? JSON.parse(JSON.stringify(dockCur.options))
+    : [];
+
+  const partnerCur = data.partnerShopConfig || {
+    title: "Other Shop Items",
+    visibleCount: 20,
+    items: []
+  };
+  let partnerVisibleCountVal = Math.max(0, Math.min(50, Number(partnerCur.visibleCount ?? 20)));
+  const partnerItemsDraft = Array.isArray(partnerCur.items)
+    ? JSON.parse(JSON.stringify(partnerCur.items))
+    : [];
 
   const payCur = typeof getPaymentSettings === "function"
     ? getPaymentSettings()
@@ -248,6 +885,111 @@ function openOwnerChoicesSelectionModal() {
 
   header.appendChild(title);
   header.appendChild(closeBtn);
+
+  const dockBox = document.createElement("div");
+  dockBox.style.cssText =
+    "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
+  const dockHead = document.createElement("div");
+  dockHead.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const dockTitle = document.createElement("span");
+  dockTitle.textContent = "Bottom Bar (Max 6)";
+  dockTitle.style.cssText = `font-size:0.86rem;font-weight:800;color:${SOFT_POPUP_BTN_TEXT};`;
+  const dockToggleBtn = document.createElement("button");
+  dockToggleBtn.type = "button";
+  dockToggleBtn.style.cssText =
+    "min-width:74px;padding:5px 10px;border-radius:8px;font-size:0.76rem;font-weight:800;cursor:pointer;";
+  const syncDockToggleBtn = () => {
+    dockToggleBtn.textContent = dockEnabledFlag ? "ON" : "OFF";
+    if (dockEnabledFlag) setButtonActiveAccentStyle(dockToggleBtn);
+    else setButtonSoftIdleStyle(dockToggleBtn);
+  };
+  dockToggleBtn.onclick = () => {
+    dockEnabledFlag = !dockEnabledFlag;
+    syncDockToggleBtn();
+  };
+  syncDockToggleBtn();
+  dockHead.appendChild(dockTitle);
+  dockHead.appendChild(dockToggleBtn);
+  dockBox.appendChild(dockHead);
+
+  const countControlRow = document.createElement("div");
+  countControlRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;";
+  const countLbl = document.createElement("span");
+  countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
+  countLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+  const countBtnGroup = document.createElement("div");
+  countBtnGroup.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const minusOptBtn = document.createElement("button");
+  minusOptBtn.type = "button";
+  minusOptBtn.textContent = "-";
+  minusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const plusOptBtn = document.createElement("button");
+  plusOptBtn.type = "button";
+  plusOptBtn.textContent = "+";
+  plusOptBtn.style.cssText =
+    "width:30px;height:30px;border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;font-weight:800;cursor:pointer;";
+  const syncDockCountText = () => {
+    countLbl.textContent = `Options Count: ${dockOptionCountVal} / 6`;
+  };
+  minusOptBtn.onclick = () => {
+    dockOptionCountVal = Math.max(0, dockOptionCountVal - 1);
+    syncDockCountText();
+  };
+  plusOptBtn.onclick = () => {
+    if (dockOptionCountVal >= 6) return;
+    while (dockOptionsDraft.length <= dockOptionCountVal) {
+      const n = dockOptionsDraft.length + 1;
+      dockOptionsDraft.push({
+        id: `custom${n}`,
+        key: `custom${n}`,
+        label: `Option ${n}`,
+        icon: "⭐",
+        enabled: true
+      });
+    }
+    dockOptionCountVal = Math.min(6, dockOptionCountVal + 1);
+    syncDockCountText();
+  };
+  countBtnGroup.appendChild(minusOptBtn);
+  countBtnGroup.appendChild(plusOptBtn);
+  countControlRow.appendChild(countLbl);
+  countControlRow.appendChild(countBtnGroup);
+  dockBox.appendChild(countControlRow);
+
+  const partnerCountRow = document.createElement("div");
+  partnerCountRow.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px;border-top:1px dashed #cbd5e1;";
+  const partnerCountLbl = document.createElement("span");
+  partnerCountLbl.textContent = `More Shop Items: ${partnerVisibleCountVal} / 50`;
+  partnerCountLbl.style.cssText = "font-size:0.78rem;font-weight:700;color:#334155;";
+  const pCountBtns = document.createElement("div");
+  pCountBtns.style.cssText = "display:flex;gap:6px;";
+  const pMinusBtn = document.createElement("button");
+  pMinusBtn.type = "button";
+  pMinusBtn.textContent = "-";
+  pMinusBtn.style.cssText =
+    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const pPlusBtn = document.createElement("button");
+  pPlusBtn.type = "button";
+  pPlusBtn.textContent = "+";
+  pPlusBtn.style.cssText =
+    "width:30px;height:30px;border-radius:7px;border:1px solid #cbd5e1;background:#ffffff;font-size:0.78rem;font-weight:800;cursor:pointer;";
+  const syncPartnerCountLabel = () => {
+    partnerCountLbl.textContent = `More Shop Items: ${partnerVisibleCountVal} / 50`;
+  };
+  pMinusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.max(0, partnerVisibleCountVal - 1);
+    syncPartnerCountLabel();
+  };
+  pPlusBtn.onclick = () => {
+    partnerVisibleCountVal = Math.min(50, partnerVisibleCountVal + 1);
+    syncPartnerCountLabel();
+  };
+  pCountBtns.appendChild(pMinusBtn);
+  pCountBtns.appendChild(pPlusBtn);
+  partnerCountRow.appendChild(partnerCountLbl);
+  partnerCountRow.appendChild(pCountBtns);
+  dockBox.appendChild(partnerCountRow);
 
   const checkoutBox = document.createElement("div");
   checkoutBox.style.cssText =
@@ -337,7 +1079,6 @@ function openOwnerChoicesSelectionModal() {
   checkoutBox.appendChild(timeBlock.wrap);
   checkoutBox.appendChild(daysBlock.wrap);
 
-  // Services & Keys ON/OFF and Edit Section
   const servicesBox = document.createElement("div");
   servicesBox.style.cssText =
     "border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;";
@@ -492,6 +1233,17 @@ function openOwnerChoicesSelectionModal() {
     "padding:8px 16px;border-radius:10px;font-size:0.84rem;font-weight:800;cursor:pointer;";
   applyBtn.onclick = () => {
     data.authServices = { ...authState };
+    data.bottomDockConfig = {
+      enabled: dockEnabledFlag,
+      optionCount: Math.max(0, Math.min(6, dockOptionCountVal)),
+      options: dockOptionsDraft
+    };
+    data.partnerShopConfig = {
+      ...(data.partnerShopConfig || {}),
+      title: (data.partnerShopConfig && data.partnerShopConfig.title) || "Other Shop Items",
+      visibleCount: Math.max(0, Math.min(50, partnerVisibleCountVal)),
+      items: partnerItemsDraft
+    };
 
     const nextOverrides = {};
     Object.keys(draftServices).forEach((svcName) => {
@@ -537,6 +1289,12 @@ function openOwnerChoicesSelectionModal() {
     }
 
     applyPhotoAndAvatarVisibilityInProfile(data.authServices);
+    if (typeof renderSections === "function") {
+      renderSections();
+    }
+    if (typeof renderBottomDockBar === "function") {
+      renderBottomDockBar();
+    }
     if (typeof saveData === "function") {
       saveData();
     }
@@ -548,18 +1306,101 @@ function openOwnerChoicesSelectionModal() {
       void liveCfg;
     }
     modal.remove();
+    attachOwnerStoreEditHandlers();
   };
   bindSoftToAccentButton(applyBtn);
 
   footer.appendChild(applyBtn);
 
   card.appendChild(header);
+  card.appendChild(dockBox);
   card.appendChild(checkoutBox);
   card.appendChild(servicesBox);
   card.appendChild(authBox);
   card.appendChild(footer);
   modal.appendChild(card);
   document.body.appendChild(modal);
+}
+
+function attachBottomDockOwnerControls(data) {
+  removeBottomDockEditorBarIfExists();
+
+  const dockCfg = data.bottomDockConfig || {
+    enabled: true,
+    optionCount: 4,
+    options: []
+  };
+  if (!Array.isArray(dockCfg.options)) dockCfg.options = [];
+  const isDockOn = dockCfg.enabled !== false;
+  const curCount = Math.max(0, Math.min(6, Number(dockCfg.optionCount ?? 4)));
+  dockCfg.optionCount = curCount;
+
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.classList.remove("collapsed");
+    dockEl.classList.remove("hidden-by-owner");
+    dockEl.style.display = isDockOn ? "" : "none";
+  }
+
+  const circleBtns = document.querySelectorAll("#bottomDockOptionsRow .dock-circle-btn");
+  circleBtns.forEach((btn, idx) => {
+    const existingEditBtn = btn.querySelector(".owner-dock-circle-edit-btn");
+    if (existingEditBtn) existingEditBtn.remove();
+
+    const editTagBtn = document.createElement("button");
+    editTagBtn.type = "button";
+    editTagBtn.className = "owner-dock-circle-edit-btn";
+    editTagBtn.textContent = "Edit";
+    editTagBtn.style.cssText =
+      "margin-top:2px;padding:1px 6px;border-radius:6px;font-size:0.62rem;font-weight:800;cursor:pointer;";
+    bindSoftToAccentButton(editTagBtn);
+    editTagBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openDockOptionEditPopup(data, dockCfg, idx);
+    };
+    btn.appendChild(editTagBtn);
+  });
+
+  const ctrlStrip = document.createElement("div");
+  ctrlStrip.id = "ownerBottomDockEditorBar";
+  ctrlStrip.style.cssText =
+    "position:fixed;left:0;right:0;bottom:0;z-index:95;background:#ffffff;border-top:2px solid #fdba74;box-shadow:0 -4px 16px rgba(15,23,42,0.14);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 10px;";
+
+  const toggleOnOffBtn = document.createElement("button");
+  toggleOnOffBtn.type = "button";
+  toggleOnOffBtn.textContent = isDockOn ? "Bottom: ON" : "Bottom: OFF";
+  toggleOnOffBtn.style.cssText =
+    "padding:4px 9px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
+  if (isDockOn) setButtonActiveAccentStyle(toggleOnOffBtn);
+  else setButtonSoftIdleStyle(toggleOnOffBtn);
+  toggleOnOffBtn.onclick = (e) => {
+    e.stopPropagation();
+    data.bottomDockConfig.enabled = !isDockOn;
+    renderSections();
+    attachOwnerStoreEditHandlers();
+  };
+
+  const moreOptsBtn = document.createElement("button");
+  moreOptsBtn.type = "button";
+  moreOptsBtn.textContent = "More Options";
+  moreOptsBtn.style.cssText =
+    "padding:4px 10px;border-radius:8px;font-size:0.72rem;font-weight:800;cursor:pointer;";
+  bindSoftToAccentButton(moreOptsBtn);
+  moreOptsBtn.onclick = (e) => {
+    e.stopPropagation();
+    openOwnerChoicesSelectionModal();
+  };
+
+  ctrlStrip.appendChild(toggleOnOffBtn);
+  ctrlStrip.appendChild(moreOptsBtn);
+  document.body.appendChild(ctrlStrip);
+
+  if (dockEl && isDockOn) {
+    dockEl.style.bottom = "42px";
+  } else if (dockEl) {
+    dockEl.style.bottom = "0px";
+  }
 }
 
 function openOwnerStoreEditView() {
@@ -610,7 +1451,7 @@ function showBottomSavedPopup(message = "Saved Successfully") {
   toast.id = "ownerBottomSavedToast";
   toast.textContent = message;
   toast.style.cssText =
-    `position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
+    `position:fixed;bottom:54px;left:50%;transform:translateX(-50%);z-index:99999;background:#ffffff;color:#111827;border:1px solid ${SOFT_POPUP_BTN_BORDER};padding:9px 18px;border-radius:999px;font-size:0.84rem;font-weight:700;box-shadow:0 8px 24px rgba(15,23,42,0.16);pointer-events:none;`;
 
   document.body.appendChild(toast);
   setTimeout(() => {
@@ -624,6 +1465,15 @@ function removeOwnerStoreEditUI() {
   if (bar) bar.remove();
   const bottomBar = document.getElementById("ownerBottomRowControls");
   if (bottomBar) bottomBar.remove();
+  removeBottomDockEditorBarIfExists();
+  removeDockOptionEditModalIfExists();
+  removePartnerCardEditModalIfExists();
+  removeTopBoxEditModalIfExists();
+  const dockEl = document.getElementById("storeBottomDock");
+  if (dockEl) {
+    dockEl.style.bottom = "0px";
+    dockEl.style.display = "";
+  }
   const nameModal = document.getElementById("ownerStoreNameModal");
   if (nameModal) nameModal.remove();
   const editorScreen = document.getElementById("screenPhotoEditor");
@@ -639,7 +1489,7 @@ function removeOwnerStoreEditUI() {
   removeCoverHeightModalIfExists();
   removeCoverManagerModalIfExists();
   removeOwnerSelectionModalIfExists();
-  document.querySelectorAll(".owner-inline-edit-btn").forEach((btn) => btn.remove());
+  document.querySelectorAll(".owner-inline-edit-btn, .owner-dock-circle-edit-btn").forEach((btn) => btn.remove());
   document.querySelectorAll(".owner-square-side-mark").forEach((el) => el.remove());
 }
 
@@ -3303,6 +4153,8 @@ function reopenAfterPhotoEditor(slotInfo) {
       modalTitle: slotInfo.modalTitle || "Item Edit",
       initialScrollTop: slotInfo.modalScrollTop || 0
     });
+  } else if (slotInfo.reopenPartnerModal) {
+    renderGroupedPartnerShopPopup(safeGetStoreDataRef());
   }
 }
 
@@ -3372,6 +4224,9 @@ function confirmEditor() {
 
     if (typeof cb === "function") {
       cb(croppedUrl);
+    }
+    if (slotInfo && typeof slotInfo.onPartnerPhotoCropped === "function") {
+      slotInfo.onPartnerPhotoCropped(croppedUrl);
     }
     reopenAfterPhotoEditor(slotInfo);
   } catch (err) {
@@ -3504,6 +4359,22 @@ function ensureOwnerInlineFileInput() {
         }
         syncTargetBoxPhotoOnScreen(sIdx, itemId, croppedUrl);
       }, cropDims);
+    } else if (slotInfo.type === "partnerItem") {
+      openCoverPhotoEditor(file, (croppedUrl) => {
+        if (!croppedUrl) return;
+        const workingData = getWorkingStoreData();
+        const pItem = workingData.partnerShopConfig?.items?.[slotInfo.partnerIdx];
+        if (pItem) {
+          pItem.image = croppedUrl;
+        }
+      }, { frameW: 140, frameH: 140, outW: 400, outH: 400 });
+    } else if (slotInfo.type === "topProfileItem") {
+      openCoverPhotoEditor(file, (croppedUrl) => {
+        if (!croppedUrl) return;
+        if (typeof slotInfo.onDonePhoto === "function") {
+          slotInfo.onDonePhoto(croppedUrl);
+        }
+      }, { frameW: 120, frameH: 100, outW: 400, outH: 320 });
     }
   };
 
@@ -3686,10 +4557,14 @@ function renderOwnerWorkspace() {
 }
 
 function attachOwnerStoreEditHandlers() {
+  const curData = safeGetStoreDataRef();
+  patchStorePopupsAndTopProfileForOwner(curData);
+
   if (!OWNER_EDIT_MODE || document.body.getAttribute("data-page") === "owner") return;
 
   const data = getWorkingStoreData();
   removeOwnerStoreEditUI();
+  patchStorePopupsAndTopProfileForOwner(data);
 
   const fixedEditorColor = getEditorFixedColor();
 
@@ -3797,6 +4672,23 @@ function attachOwnerStoreEditHandlers() {
     coverWrap.style.position = "relative";
     coverWrap.style.overflow = "hidden";
     ensureCoverTitleAtBottom(coverWrap);
+  }
+
+  const topProfileBox = document.querySelector("#sectionsContainer .mini-box.user-photo-only-box");
+  if (topProfileBox) {
+    topProfileBox.style.position = "relative";
+    const topEditBtn = document.createElement("button");
+    topEditBtn.type = "button";
+    topEditBtn.className = "owner-inline-edit-btn";
+    topEditBtn.textContent = "Edit";
+    topEditBtn.style.cssText =
+      `position:absolute;top:6px;right:6px;z-index:5;padding:2px 7px;border:1px solid ${SOFT_POPUP_BTN_BORDER};border-radius:5px;background:${SOFT_POPUP_BTN_BG};color:${SOFT_POPUP_BTN_TEXT};font-size:0.68rem;font-weight:700;cursor:pointer;`;
+    topEditBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openTopProfileBoxEditPopup(data);
+    };
+    topProfileBox.appendChild(topEditBtn);
   }
 
   const sectionEls = document.querySelectorAll("#sectionsContainer .row-section");
@@ -3987,6 +4879,8 @@ function attachOwnerStoreEditHandlers() {
     sectionsContainer.insertAdjacentElement("afterend", bottomControls);
   }
 
+  attachBottomDockOwnerControls(data);
+
   if (typeof syncStripBarCornerDesign === "function") {
     syncStripBarCornerDesign();
   }
@@ -4061,4 +4955,6 @@ if (document.body.getAttribute("data-page") === "store" && OWNER_EDIT_MODE) {
   renderSections();
   attachOwnerStoreEditHandlers();
   applyPhotoAndAvatarVisibilityInProfile(getOwnerAuthOptions(safeGetStoreDataRef()));
+} else {
+  patchStorePopupsAndTopProfileForOwner(safeGetStoreDataRef());
 }
